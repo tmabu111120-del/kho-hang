@@ -477,12 +477,13 @@ async function pull(quiet){if(!CONN)return;try{if(OUT.length)await flush();const
   if(!$('#sheet').classList.contains('on')&&!(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)))render();else syncUI();
   if(!quiet)toast('Đã tải dữ liệu mới nhất')}catch(e){NET='err';NET_MSG=e.message;syncUI();if(!quiet)toast('Không tải được: '+e.message)}}
 async function connect(url,key){url=String(url||'').trim();key=String(key||'').trim();
+ {const h=linkFromHash(url);if(h){url=h.url;key=h.key}}
  if(!/^https:\/\/script\.google(usercontent)?\.com\/|^http:\/\/(localhost|127\.0\.0\.1)[:\/]/.test(url))throw new Error('Link máy chủ phải bắt đầu bằng https://script.google.com/');
  const c={url,key};const r=await api('ping',{},c);CONN=c;LS.set('conn',CONN);const d=await api('load');
  const empty=!['nodes','lots','tx','tasks','photos'].some(t=>(d[t]||[]).length);
  if(empty&&(NODES.length||LOTS.length)){OUT=[];SNAP={};LS.set('outbox',OUT);save();saveCfg()}else{OUT=[];LS.set('outbox',OUT);applyServer(d)}
  LASTLOAD=Date.now();return r.name}
-function linkFromHash(){const m=location.hash.match(/k=([\w\-=]+)/);if(!m)return null;try{const raw=atob(m[1].replace(/-/g,'+').replace(/_/g,'/'));const i=raw.lastIndexOf('|');return{url:raw.slice(0,i),key:raw.slice(i+1)}}catch(e){return null}}
+function linkFromHash(src){const m=String(src??location.hash).match(/k=([\w\-=]+)/);if(!m)return null;try{const raw=atob(m[1].replace(/-/g,'+').replace(/_/g,'/'));const i=raw.lastIndexOf('|');return{url:raw.slice(0,i),key:raw.slice(i+1)}}catch(e){return null}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&CONN){if(OUT.length)flush();else if(Date.now()-LASTLOAD>60000)pull(true)}});
 addEventListener('online',()=>flush());
 
@@ -829,10 +830,10 @@ function vCai(){const c=S.cfg;
 
 function vConnect(){return`<div class="conn"><img src="assets/icon-192.png" alt=""><h1 style="margin:0">Kho hàng Công Thành</h1>
  <p style="margin:0">Kết nối app với Google của anh để lưu lô, ảnh, giao dịch.</p>
- <label class="f">Link máy chủ (Web app URL)<input id="cnUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
- <label class="f">Mã khóa<input id="cnKey" autocomplete="off"></label>
+ <label class="f">Dán link kết nối vào đây<input id="cnUrl" placeholder="https://tmabu111120-del.github.io/kho-hang/#k=…" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+ <label class="f">Mã khóa <span class="note">(bỏ trống nếu dán link kết nối)</span><input id="cnKey" autocomplete="off" autocapitalize="off"></label>
  <button class="btn pri" id="cnGo" style="min-height:52px">Kết nối</button><p class="note" id="cnNote" style="margin:0"></p>
- <div class="tip" style="text-align:left">Cách nhanh nhất: trong Google Sheets “Kho hàng Công Thành – Dữ liệu”, bấm menu <b>Kho hàng › 2. Lấy link kết nối app</b>, chép link rồi mở trên máy này. App tự điền hết.</div></div>`}
+ <div class="tip" style="text-align:left">Trên iPhone: chép <b>link kết nối</b> (link dài anh gửi qua Zalo “Cloud của tôi”), mở app từ màn hình chính, chạm giữ ô trên › <b>Dán</b> › <b>Kết nối</b>. Chỉ cần làm một lần.</div></div>`}
 function render(){applyUI();
  document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===S.view));
  $('#main').innerHTML=!CONN?vConnect():{kho:vKho,dang:vDang,gd:vGd,cai:vCai}[S.view]();
