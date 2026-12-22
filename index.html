@@ -360,9 +360,25 @@ header.top .brand b{color:#D4B86A;letter-spacing:.2px}
 .ksearch input:focus{border-color:var(--acc);outline:none}
 .kact{margin-bottom:16px}
 .fwrap{position:relative}
-.fwrap .folder{width:100%;padding-right:62px}
-.fwrap .folder i{display:none}
-.fmenu{position:absolute;top:50%;right:8px;transform:translateY(-50%);width:44px;height:44px;border:0;border-radius:12px;background:var(--card);font-size:22px;font-weight:800;color:var(--ink)}
+.fwrap .folder{width:100%}
+.folders{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.folders.to{grid-template-columns:repeat(2,minmax(0,1fr))}
+.fwrap .folder{flex-direction:column;align-items:flex-start;gap:3px;padding:10px;height:100%;min-height:0}
+.fwrap .folder .ic{width:34px;height:34px;border-radius:10px;margin-bottom:3px}.fwrap .folder .ic svg{width:19px;height:19px}
+.fwrap .folder b{font-size:14px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.fwrap .folder .fo{font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fwrap .folder .cnts{margin-top:auto;padding-top:3px;gap:4px}.fwrap .folder .cnts em{padding:1px 7px}
+.folders.to .folder b{font-size:16px}
+@media(min-width:700px){.folders{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}.folders.to{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}}
+.gh{display:flex;width:100%;align-items:baseline;gap:8px;border:0;background:none;color:var(--ink);text-align:left;padding:10px 0 8px;min-height:44px;font-size:15px}.gh b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gh span{color:var(--mute);font-size:13px;white-space:nowrap}
+.pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}@media(min-width:700px){.pgrid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
+.pt{border:0;background:none;color:inherit;padding:0;text-align:left;min-width:0;touch-action:manipulation}.pt small{display:block;font-size:12px;color:var(--mute);margin-top:2px;line-height:1.3}
+.pt .pi{position:relative;display:block;border-radius:10px;overflow:hidden}.pt img{width:100%;aspect-ratio:1;object-fit:cover;display:block;opacity:.4}.pt[aria-pressed=true] img{opacity:1}
+.pt i{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.35);display:grid;place-items:center;font-style:normal;font-weight:700;font-size:13px;color:#fff}
+.pt[aria-pressed=true] i{background:#C9A24B;color:#1b1405}.pt[aria-pressed=true] .pi{box-shadow:0 0 0 2px #C9A24B}
+.qk .btn{flex:1;white-space:nowrap}
+.cpbar{position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom,0px));background:var(--bg);margin:0 -4px;padding:10px 4px calc(10px + env(safe-area-inset-bottom,0px));z-index:3}
+.cpbar .btn:disabled{opacity:.55}
+.fmenu{position:absolute;top:2px;right:2px;width:44px;height:44px;border:0;border-radius:12px;background:none;font-size:22px;font-weight:800;color:var(--ink)}
 .cnts{display:flex!important;gap:6px;flex-wrap:wrap;margin-top:4px}
 .cnts em{font-style:normal;font-size:12px;font-weight:700;padding:1px 8px;border-radius:99px;color:#fff;white-space:nowrap}
 .h .cnts em{font-size:14px;padding:3px 10px}
@@ -433,6 +449,7 @@ function copyText(t){try{if(navigator.clipboard?.writeText)return navigator.clip
 function fallbackCopy(t){const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}a.remove();return ok}
 function toFile(u,name){const [h,b]=u.split(',');const mime=(h.match(/:(.*?);/)||[])[1]||'image/jpeg';const bin=atob(b);const arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);return new File([arr],name,{type:mime})}
 async function shareFiles(urls,text,base){
+ if(!urls.length){try{if(text&&navigator.share){await navigator.share({text});return'ok'}}catch(e){if(e.name==='AbortError')return'cancel'}return'fail'}
  let files;try{files=urls.map((u,i)=>toFile(u,`${base}-${i+1}.jpg`))}catch(e){return'fail'}
  try{if(navigator.canShare&&navigator.canShare({files})){await navigator.share(text?{files,text}:{files});return'ok'}}catch(e){return e.name==='AbortError'?'cancel':'fail'}
  return'fail'}
@@ -478,8 +495,8 @@ const TPL0={
 const CFG0={ui:'a',showOld:true,perDay:12,perXa:3,skip:3,hot:true,copyChan:'nhom',vary:true,logo:true,maskSo:true,fbKinds:['lo','vitri','flycam','thucte'],custKinds:['lo','vitri','so','quyhoach','flycam','thucte'],multiPer:2,recall:6,remind:1,gapHoso:2,gapSo:2,theme:'gio',ten:'Thành',sdt:'0914233123',wm:'trang',giaKieu:'mix',giaChu:'gia',tagsCo:'#datnenquangbinh #batdongsanquangbinh',logoImg:null};
 
 let NODES=LS.get('nodes',[]),LOTS=LS.get('lots',[]),TX=LS.get('tx',[]),TASKS=LS.get('tasks',[]),PHOTOS=LS.get('photos',[]);
-const S={view:'kho',node:null,status:'all',tag:'',area:'',proj:'',price:'',loai:'',sort:'moi',chan:'nhom',q:'',gdTab:'lich',tch:'gia',sel:null,mon:TODAY.slice(0,7),
- posted:[],big:LS.get('big',false),sigs:LS.get('sigs',{}),capSeed:LS.get('capSeed',{}),
+const S={view:'kho',node:null,status:'all',tag:'',area:'',proj:'',price:'',loai:'',sort:'nhom',chan:'nhom',q:'',gdTab:'lich',tch:'gia',sel:null,mon:TODAY.slice(0,7),
+ posted:[],big:LS.get('big',false),sigs:LS.get('sigs',{}),capSeed:LS.get('capSeed',{}),fbpick:LS.get('fbpick',{}),
  cfg:Object.assign({},CFG0,LS.get('cfg',{})),tpl:LS.get('tpl2',{})};
 /* Cài đặt lưu từ bản cũ chưa có mục quy hoạch: bật cho phần chia sẻ khách một lần */
 const fixCfg=()=>{if(!S.cfg.coQh){if(!S.cfg.custKinds.includes('quyhoach'))S.cfg.custKinds=[...S.cfg.custKinds,'quyhoach'];S.cfg.coQh=1}};fixCfg();
@@ -619,7 +636,7 @@ const sub=l=>{const p=path(l.node);const xa=p.find(n=>n.kind==='Phường/Xã')|
 const lotById=id=>LOTS.find(l=>l.id===id);
 const lotName=l=>l?`Lô ${l.code} · ${sub(l).duan}`:'Lô đã xóa';
 const areas=()=>NODES.filter(n=>!n.parent);
-function cntHtml(ls){const n=[0,1,2].map(i=>ls.filter(l=>l.status===i).length);return`<span class="cnts"><em class="s0">${n[0]} lô chưa bán</em>${n[1]?`<em class="s1">${n[1]} đã cọc</em>`:''}${n[2]?`<em class="s2">${n[2]} đã bán</em>`:''}</span>`}
+function cntHtml(ls,gon){const n=[0,1,2].map(i=>ls.filter(l=>l.status===i).length);return`<span class="cnts"><em class="s0">${n[0]} ${gon?'lô':'lô chưa bán'}</em>${n[1]?`<em class="s1">${n[1]} ${gon?'cọc':'đã cọc'}</em>`:''}${n[2]?`<em class="s2">${n[2]} ${gon?'bán':'đã bán'}</em>`:''}</span>`}
 
 function masksOf(l,k,i){const p=photosOf(l,[k])[i];return(p&&l.masks?.[p.id])||[]}
 function photosOf(lot,kinds,want='t'){const a=[];KINDS.forEach(([k,lab])=>{if(kinds&&!kinds.includes(k))return;PHOTOS.filter(p=>p.lot===lot.id&&p.k===k).sort((x,y)=>x.i-y.i).forEach((p,i)=>a.push({id:p.id,k,i,lab,src:IMGC['f:'+p.id]||(want==='t'&&IMGC['t:'+p.id])||phSvg('Đang tải ảnh…','PID:'+p.id+':'+want)}))});return a}
@@ -632,7 +649,13 @@ let logoEl=null;
 const WM={trang:'assets/wm-ngang-trang.png',vang:'assets/wm-ngang-vang.png'};
 function logoImage(){const src=S.cfg.logoImg||WM[S.cfg.wm||'trang'];if(!logoEl||logoEl.dataset.s!==src){logoEl=new Image();logoEl.dataset.s=src;logoEl.src=src}return logoEl}
 logoImage();
-async function variant(src,seed){const im=await loadImg(src);if(!im)return src;
+async function putLogo(x,W,H,r){const corner=Math.floor(r()*4),s=W*(.12+r()*.05),m=W*.03,lx=corner%2?W-s-m:m,ly=corner>1?H-s*.45-m:m;const lg=logoImage();try{await lg.decode()}catch(e){}x.globalAlpha=.88;
+  if(lg&&lg.complete&&lg.naturalWidth){const s2=W*(.3+r()*.06),lx2=corner%2?W-s2-m:m,h=s2*lg.naturalHeight/lg.naturalWidth;x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=W/150;x.drawImage(lg,lx2,corner>1?H-h-m:m,s2,h);x.shadowBlur=0}
+  else{x.fillStyle='rgba(11,74,94,.9)';x.fillRect(lx,ly,s,s*.45);x.fillStyle='#fff';x.font='bold '+Math.round(s*.15)+'px sans-serif';x.textAlign='center';x.fillText('LOGO '+S.cfg.ten.toUpperCase(),lx+s/2,ly+s*.28)}
+  x.globalAlpha=1}
+/* Ảnh gốc, chỉ đóng thêm logo */
+async function stamp(src,seed){const im=await loadImg(src);if(!im)return null;const c=document.createElement('canvas'),W=c.width=im.naturalWidth,H=c.height=im.naturalHeight,x=c.getContext('2d');x.drawImage(im,0,0);await putLogo(x,W,H,rng(seed));return c.toDataURL('image/jpeg',.9)}
+async function variant(src,seed,logo=S.cfg.logo){const im=await loadImg(src);if(!im)return src;
  const r=rng(seed),W=im.naturalWidth,H=im.naturalHeight,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
  const z=1.03+r()*.05,rot=(r()-.5)*.025,ox=(r()-.5)*W*.03,oy=(r()-.5)*H*.03;
  x.translate(W/2+ox,H/2+oy);x.rotate(rot);x.scale(z,z);x.drawImage(im,-W/2,-H/2);x.setTransform(1,0,0,1,0,0);
@@ -640,10 +663,7 @@ async function variant(src,seed){const im=await loadImg(src);if(!im)return src;
  for(let i=0;i<p.length;i+=4){let R=p[i],G=p[i+1],B=p[i+2];const L=.3*R+.59*G+.11*B;R=L+(R-L)*sat;G=L+(G-L)*sat;B=L+(B-L)*sat;
   const n=(r()-.5)*4;p[i]=(R-128)*ct+128+b+warm+n;p[i+1]=(G-128)*ct+128+b+n;p[i+2]=(B-128)*ct+128+b-warm+n}
  x.putImageData(d,0,0);
- if(S.cfg.logo){const corner=Math.floor(r()*4),s=W*(.12+r()*.05),m=W*.03,lx=corner%2?W-s-m:m,ly=corner>1?H-s*.45-m:m;const lg=logoImage();x.globalAlpha=.88;
-  if(lg&&lg.complete&&lg.naturalWidth){const s2=W*(.3+r()*.06),lx2=corner%2?W-s2-m:m,h=s2*lg.naturalHeight/lg.naturalWidth;x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=W/150;x.drawImage(lg,lx2,corner>1?H-h-m:m,s2,h);x.shadowBlur=0}
-  else{x.fillStyle='rgba(11,74,94,.9)';x.fillRect(lx,ly,s,s*.45);x.fillStyle='#fff';x.font='bold '+Math.round(s*.15)+'px sans-serif';x.textAlign='center';x.fillText('LOGO '+S.cfg.ten.toUpperCase(),lx+s/2,ly+s*.28)}
-  x.globalAlpha=1}
+ if(logo)await putLogo(x,W,H,r);
  return c.toDataURL('image/jpeg',.86+r()*.06)}
 
 /* ================== CAPTION ================== */
@@ -734,7 +754,9 @@ function remember(l,ch,sig){if(!sig)return;const k=l.id+ch,a=S.sigs[k]||[];if(!a
 const mapUrl=l=>l.lat!=null?`https://maps.google.com/?q=${l.lat},${l.lng}`:l.map||'';
 function lotBlock(l,maps){const s=sub(l);/* tin gửi khách: chỉ thông tin công khai */
  return[`Lô ${l.code} – ${s.duan}, ${s.xa}`,`- ${l.loai||'Đất'} · ${l.dt}m² (${num(l.mt)}x${num(l.dai)}m) ${l.huong?'· hướng '+l.huong:''}`,`- Đường trước lô: ${num(l.duong)}m · ${l.phaply}`,`- Giá: ${gia(l.gia)} (khoảng ${giaM2(l.gia,l.dt)})`,...(maps&&mapUrl(l)?[`- Vị trí: ${mapUrl(l)}`]:[])].join('\n')}
-function custMsg(ids,maps){const ls=ids.map(lotById).filter(Boolean);const sign=`${S.cfg.ten}${S.cfg.sdt?' – '+S.cfg.sdt:''}`;
+function custMsg(ids,maps,mg){const ls=ids.map(lotById).filter(Boolean);
+ if(mg)return ls.map(l=>[lotBlock(l,maps),...(ls.length===1?(l.diem||[]).slice(0,3).map(d=>'- '+d):[])].join('\n')).join('\n\n');
+ const sign=`${S.cfg.ten}${S.cfg.sdt?' – '+S.cfg.sdt:''}`;
  if(ls.length===1){const l=ls[0];return[`Em gửi anh chị thông tin lô đất ạ:`,'',lotBlock(l,maps),...(l.diem||[]).slice(0,3).map(d=>'- '+d),'',`Anh chị cần xem đất em dẫn đi ạ. ${sign}`].join('\n')}
  return[`Em gửi anh chị ${ls.length} lô đang có ạ:`,'',...ls.map((l,i)=>`${i+1}) `+lotBlock(l,maps)+'\n'),`Anh chị ưng lô nào em gửi thêm ảnh và dẫn đi xem ạ. ${sign}`].join('\n')}
 
@@ -793,10 +815,10 @@ function filtered(){const q=S.q.trim(),pr=PRICES.find(p=>p[0]===S.price);const s
  if(q){const qf=fold(q),pm=qf.match(/^(\d+(?:[.,]\d+)?)\s*(ty|t)$/);
   if(pm){const n=parseFloat(pm[1].replace(',','.'))*1000;a=a.filter(l=>l.gia>=n&&l.gia<n+1000)}
   else{const ws=qf.split(/\s+/).filter(Boolean);a=a.filter(l=>{const hay=fold([l.code,path(l.node).map(n=>n.name+' '+n.old).join(' '),l.loai,...l.tags,l.huong,gia(l.gia),l.nguonHang,l.priv.chu,l.priv.sdt,...(l.priv.lienhe||[]).map(c=>c.v),...TX.filter(t=>t.lot===l.id).flatMap(t=>[t.ban,t.mua,t.muaSdt,t.banSdt,t.gioiThieu])].join(' '));return ws.every(w=>hay.includes(w))})}}
- const so={moi:(x,y)=>y.updated.localeCompare(x.updated),re:(x,y)=>x.gia-y.gia,dat:(x,y)=>y.gia-x.gia,dt:(x,y)=>y.dt-x.dt}[S.sort];return a.sort((x,y)=>(x.status===2)-(y.status===2)||so(x,y))}
+ const thap=(x,y)=>(x.gia||1e15)-(y.gia||1e15),so={moi:(x,y)=>y.updated.localeCompare(x.updated),nhom:thap,re:thap,dat:(x,y)=>y.gia-x.gia,dt:(x,y)=>y.dt-x.dt}[S.sort];return a.sort((x,y)=>(x.status===2)-(y.status===2)||so(x,y))}
 function folderIcon(n){return/Dự án|Phân khu/.test(n.kind)?'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>':/Tuyến/.test(n.kind)?'<path d="M8 3L4 21M16 3l4 18M12 5v2M12 11v2M12 17v2"/>':'<path d="M12 21s-7-6.2-7-11a7 7 0 1114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>'}
 function foldersHtml(kids){if(!kids.length)return'';
- return`<div class="folders">${kids.map(n=>{const ls=LOTS.filter(l=>under(n.id,l.node));return`<div class="fwrap"><button class="folder" data-node="${esc(n.id)}"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${folderIcon(n)}</svg></span><div><b>${esc(n.name)}</b>${S.cfg.showOld&&n.old?`<span>cũ: ${esc(n.old)}</span>`:`<span>${esc(n.kind)}</span>`}${cntHtml(ls)}</div><i>›</i></button><button class="fmenu" data-fmenu="${esc(n.id)}" aria-label="Đổi tên, di chuyển ${esc(n.name)}">⋯</button></div>`}).join('')}</div>`}
+ return`<div class="folders ${S.big?'to':''}">${kids.map(n=>{const ls=LOTS.filter(l=>under(n.id,l.node));return`<div class="fwrap"><button class="folder" data-node="${esc(n.id)}"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${folderIcon(n)}</svg></span><b>${esc(n.name)}</b><span class="fo">${S.cfg.showOld&&n.old?'cũ: '+esc(n.old):esc(n.kind)}</span>${cntHtml(ls,1)}</button><button class="fmenu" data-fmenu="${esc(n.id)}" aria-label="Đổi tên, di chuyển ${esc(n.name)}">⋯</button></div>`}).join('')}</div>`}
 const nFilt=()=>[S.area,S.proj,S.price,S.loai,S.tag].filter(Boolean).length+(S.status!=='all'?1:0);
 function filterSelects(){const projs=NODES.filter(n=>n.parent&&(!S.area||under(S.area,n.id)));
  return`<select data-flt="area" class="${S.area?'on':''}" aria-label="Phường, xã"><option value="">Mọi phường/xã</option>${areas().map(n=>`<option value="${esc(n.id)}" ${S.area===n.id?'selected':''}>${esc(n.name)}${S.cfg.showOld&&n.old?' (cũ: '+esc(n.old.split(',')[0].replace('…',''))+'…)':''}</option>`).join('')}</select>
@@ -804,20 +826,24 @@ function filterSelects(){const projs=NODES.filter(n=>n.parent&&(!S.area||under(S
  <select data-flt="price" class="${S.price?'on':''}" aria-label="Giá">${PRICES.map(([k,t])=>`<option value="${k}" ${S.price===k?'selected':''}>${t}</option>`).join('')}</select>
  <select data-flt="loai" class="${S.loai?'on':''}" aria-label="Loại đất"><option value="">Mọi loại đất</option>${LOAI.map(t=>`<option ${S.loai===t?'selected':''}>${t}</option>`).join('')}</select>`}
 function setFilter(k,v){S[k]=v;if(k==='area')S.proj=''}
+/* Nhiều thư mục cùng lúc thì chia từng nhóm, trong nhóm giá thấp đến cao */
+function luoiLo(lots){const g=a=>`<div class="lots ${S.big?'to':''}">${a.map(card).join('')}</div>`,by=new Map();if(S.sort==='nhom')lots.forEach(l=>by.set(l.node,[...(by.get(l.node)||[]),l]));if(by.size<2)return g(lots);
+ const ten=id=>path(id).map(n=>n.name).join(' › ');
+ return[...by].sort((a,b)=>ten(a[0]).localeCompare(ten(b[0]),'vi')).map(([id,a])=>`<button class="gh" ${id===S.node?'disabled':`data-node="${esc(id)}"`}><b>${esc(id===S.node?'Ngay trong thư mục này':node(id)?.name||'')}</b><span>${a.length} lô${id===S.node?'':' ›'}</span></button>${g(a)}`).join('')}
 function kBody(){const q=S.q.trim(),qf=fold(q);const kids=q?NODES.filter(n=>fold(n.name+' '+n.old).includes(qf)):NODES.filter(n=>n.parent===S.node);
  const lots=filtered(),tags=[...new Set([CC,...LOTS.flatMap(l=>l.tags)])];
  return`${q&&kids.length?'<div class="sec" style="margin-top:0">Thư mục khớp</div>':''}${foldersHtml(kids)}
  ${!NODES.length?`<div class="empty">Kho đang trống. Bấm <b>+ Thư mục mới</b> để tạo phường/xã đầu tiên, rồi vào trong tạo dự án và thêm lô.<br><br><button class="btn" data-guide>Xem cách đặt tên cho dễ tìm</button></div>`:''}
  <div class="filters">${filterSelects()}</div>
- <div class="chips" role="group" aria-label="Trạng thái và nhãn">${[['all','Tất cả'],['0','Chưa bán'],['1','Đã cọc'],['2','Đã bán']].map(([v,t])=>`<button class="chip" data-st="${v}" aria-pressed="${S.status==v}">${t}</button>`).join('')}${tags.map(t=>`<button class="chip" data-tag="${esc(t)}" aria-pressed="${S.tag===t}">${esc(t)}</button>`).join('')}<select class="chip" id="sort" aria-label="Sắp xếp"><option value="moi">Mới cập nhật</option><option value="re">Giá thấp trước</option><option value="dat">Giá cao trước</option><option value="dt">Diện tích lớn</option></select></div>
+ <div class="chips" role="group" aria-label="Trạng thái và nhãn">${[['all','Tất cả'],['0','Chưa bán'],['1','Đã cọc'],['2','Đã bán']].map(([v,t])=>`<button class="chip" data-st="${v}" aria-pressed="${S.status==v}">${t}</button>`).join('')}${tags.map(t=>`<button class="chip" data-tag="${esc(t)}" aria-pressed="${S.tag===t}">${esc(t)}</button>`).join('')}<select class="chip" id="sort" aria-label="Sắp xếp"><option value="nhom">Theo thư mục, giá thấp → cao</option><option value="moi">Mới cập nhật</option><option value="re">Giá thấp trước</option><option value="dat">Giá cao trước</option><option value="dt">Diện tích lớn</option></select></div>
  <div class="row" style="justify-content:space-between"><div class="sec" style="margin:8px 0">${lots.length} lô${q?' khớp “'+esc(q)+'” trong cả kho':''}</div><div class="row">${nFilt()?'<button class="btn sm" id="clearF">Bỏ lọc</button>':''}<div class="osz" role="group" aria-label="Cỡ ô">${[[0,'Ô nhỏ'],[1,'Ô to']].map(([v,t])=>`<button data-osz="${v}" aria-pressed="${+S.big===v}">${t}</button>`).join('')}</div></div></div>
- ${lots.length&&!S.sel&&!LS.get('lpSeen',0)?'<p class="note" style="margin:0 0 8px">Chạm giữ một ô để Copy, Chia sẻ, Sửa nhanh.</p>':''}${lots.length?`<div class="lots ${S.big?'to':''}">${lots.map(card).join('')}</div>`:(NODES.length?'<div class="empty">Không có lô nào khớp.</div>':'')}`}
+ ${lots.length&&!S.sel&&!LS.get('lpSeen',0)?'<p class="note" style="margin:0 0 8px">Chạm giữ một ô để Copy, Chia sẻ, Sửa nhanh.</p>':''}${lots.length?luoiLo(lots):(NODES.length?'<div class="empty">Không có lô nào khớp.</div>':'')}`}
 function vKho(){const cur=node(S.node),p=S.node?path(S.node):[],all=LOTS.filter(l=>under(S.node,l.node));
  return `
  ${S.node?`<div class="knav"><button class="btn sm" data-node="${esc(cur?.parent||'')}">${IC.back}Quay lại</button><button class="btn sm" data-node="">${IC.home}Về đầu kho</button></div><div class="crumbs"><button data-node="">Kho hàng</button>${p.map(n=>`<span>›</span><button data-node="${esc(n.id)}">${esc(n.name)}</button>`).join('')}</div>`:''}
  <div class="h"><div><h1>${esc(cur?cur.name:'Kho hàng')}</h1><p>${cur?esc(cur.kind)+(S.cfg.showOld&&cur.old?' · cũ: '+esc(cur.old):''):'Tất cả phường/xã'}</p>${cntHtml(all)}</div></div>
  <div class="ksearch"><input id="q" type="search" value="${esc(S.q)}" placeholder="Tìm lô, xã, dự án, chủ, giá…" autocomplete="off" aria-label="Tìm trong kho"></div>
- <div class="row kact">${cur?`<button class="btn sm" data-nedit="${esc(cur.id)}">${IC.edit}Đổi tên</button>`:''}<button class="btn sm" id="addNode">${IC.folder}Thư mục mới</button><button class="btn sm" id="selMode">${IC.check}${S.sel?'Thôi chọn':'Chọn nhiều lô'}</button><button class="btn sm pri" id="addLot">${IC.plus}Thêm lô</button></div>
+ <div class="row kact">${cur?`<button class="btn sm" data-nedit="${esc(cur.id)}">${IC.edit}Đổi tên</button>`:''}<button class="btn sm" id="addNode">${IC.folder}Thư mục mới</button><button class="btn sm" id="selMode">${IC.check}${S.sel?'Thôi chọn':'Chọn lô'}</button><button class="btn sm pri" id="addLot">${IC.plus}Thêm lô</button></div>
  ${cur?`<div id="pjBox">${pjHtml(cur.id)}</div>`:''}
  <div id="kbody">${kBody()}</div>`}
 
@@ -828,7 +854,7 @@ function drawTbar(){const n=nFilt();let L=TB[S.view];if(S.view==='kho'&&S.node)L
  $('#tbar').innerHTML=`<div class="tbar ${tbOn()?'on':''}" role="toolbar" aria-label="Công cụ nhanh">${L.map(x=>{if(!x)return'<span class="sep"></span>';const[id,ic,t,p]=x;return`<button id="${id}" class="${p?'pri':''}" aria-label="${t}">${IC[ic]}<span>${id==='tfilter'&&n?'Lọc ('+n+')':t}</span></button>`}).join('')}</div>`}
 addEventListener('scroll',()=>{const t=document.querySelector('.tbar');if(t)t.classList.toggle('on',tbOn())},{passive:true});
 function drawSel(){const b=$('#selbar');if(!S.sel||S.view!=='kho'){b.innerHTML='';return}
- b.innerHTML=`<div class="selbar"><b>Đã chọn ${S.sel.length} lô</b><button class="btn sm" id="selAll">Chọn hết ${filtered().length} lô đang lọc</button><button class="btn sm pri" id="selSend" ${S.sel.length?'':'disabled'}>Gửi khách</button></div>`}
+ b.innerHTML=`<div class="selbar"><b>Đã chọn ${S.sel.length} lô</b><button class="btn sm" id="selAll">Chọn hết ${filtered().length} lô đang lọc</button><button class="btn sm pri" id="selSend" ${S.sel.length?'':'disabled'}>Gửi</button></div>`}
 
 /* ================== VIEW: ĐĂNG BÀI ================== */
 function ring(done,total){const p=total?done/total:0,R=36,C=2*Math.PI*R;return`<svg class="ring" viewBox="0 0 84 84"><circle cx="42" cy="42" r="${R}" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="8"/><circle cx="42" cy="42" r="${R}" fill="none" stroke="${getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()||'#ef6c1a'}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C*p} ${C}" transform="rotate(-90 42 42)"/><text x="42" y="48" text-anchor="middle" fill="currentColor" font-size="20" font-weight="800">${done}/${total}</text></svg>`}
@@ -837,7 +863,7 @@ function vDang(){SUG=suggest();const done=SUG.filter(l=>S.posted.includes(l.id+'
  const d=today.toLocaleDateString('vi-VN',{weekday:'long',day:'numeric',month:'numeric'});
  return `<div class="prog">${ring(done,SUG.length)}<div><h2>${SUG.length} lô nên đăng hôm nay</h2><p>${esc(d)} · tối đa ${S.cfg.perXa} lô mỗi phường/xã · bỏ qua lô vừa đăng trong ${S.cfg.skip} ngày</p><button class="btn" data-goto="cai">Đổi số lô mỗi ngày</button></div></div>
  <div class="seg" role="group" aria-label="Kênh đăng">${CH.map(([k,t])=>`<button data-ch="${k}" aria-pressed="${S.chan===k}">${t}</button>`).join('')}</div>
- <div class="tip">Mỗi bài: <b>câu mở (hook)</b> › thông tin lô › điểm mạnh › giá › liên hệ. ${{nhom:'Nhóm BĐS: có số điện thoại, không hashtag.',market:'Marketplace: dòng đầu là tiêu đề ngắn có giá, có số điện thoại.',canhan:'Trang cá nhân: không số điện thoại, có câu từ khóa và hashtag.',fanpage:'Fanpage: có số điện thoại, câu từ khóa và hashtag.'}[S.chan]} Bấm “Copy” là chép caption và lưu hết ảnh (đã làm khác đi) một lần.</div>
+ <div class="tip">Mỗi bài: <b>câu mở (hook)</b> › thông tin lô › điểm mạnh › giá › liên hệ. ${{nhom:'Nhóm BĐS: có số điện thoại, không hashtag.',market:'Marketplace: dòng đầu là tiêu đề ngắn có giá, có số điện thoại.',canhan:'Trang cá nhân: không số điện thoại, có câu từ khóa và hashtag.',fanpage:'Fanpage: có số điện thoại, câu từ khóa và hashtag.'}[S.chan]} Bấm “Copy” để chọn ảnh, bật hoặc tắt logo rồi chép.</div>
  ${SUG.map((l,i)=>{const s=sub(l),seed=S.capSeed[l.id+S.chan]||0,c=caption(l,S.chan,seed),ph=photosOf(l,S.cfg.fbKinds),dn=S.posted.includes(l.id+'|'+S.chan);
   return `<section class="post ${dn?'done':''}"><div class="hd"><span class="num">${i+1}</span><div><b>Lô ${esc(l.code)} · ${gia(l.gia)}</b><span>${esc(s.duan)} · ${esc(s.xa)} · ${l.dt}m²</span></div><span class="why">${esc(why(l))}</span></div>
   <div class="strip">${ph.map(p=>`<figure><img loading="lazy" src="${p.src}" alt="${esc(p.lab)}"><figcaption>${esc(p.lab)}</figcaption></figure>`).join('')}</div>
@@ -1115,49 +1141,90 @@ async function maskEditor(lid,i){const l=lotById(lid);const p=photosOf(l,['so'])
  c.onpointerup=e=>{if(!drag)return;const r=norm(drag,pt(e));drag=null;if(r[2]>.01&&r[3]>.01)rects.push(r);draw()}}
 
 /* ---- Copy: caption + ảnh cho Facebook ---- */
+/* ---- Lưới chọn ảnh dùng chung cho Copy và Chia sẻ. Số trên ảnh là thứ tự gửi ---- */
+const chuaChe=(l,p)=>p.k==='so'&&(!S.cfg.maskSo||!masksOf(l,'so',p.i).length);
+/* 4 ảnh nổi bật: ảnh bìa, rồi mỗi loại một ảnh, còn thiếu thì lấy thêm */
+function noiBat(l,ph){const ok=ph.map((p,i)=>i).filter(i=>!ph[i].pj&&ph[i].k!=='so'),cv=coverOf(l)?.id,o=ok.filter(i=>ph[i].id===cv);
+ for(const k of['flycam','thucte','vitri','lo','quyhoach'])if(!o.some(i=>ph[i].k===k)){const i=ok.find(i=>ph[i].k===k);if(i!=null)o.push(i)}
+ return[...o,...ok.filter(i=>!o.includes(i))].slice(0,4)}
+function mkPick(ph,pick,make,o){const P={ph,pick,logo:true,ready:{},busy:false,bad:new Set()};const key=i=>i+'|'+(P.logo?1:0);
+ P.ok=()=>P.pick.every(i=>P.ready[key(i)]);P.done=()=>P.pick.filter(i=>P.ready[key(i)]).length;P.urls=()=>P.pick.map(i=>P.ready[key(i)]);
+ P.html=()=>`<div class="pgrid">${ph.map((p,i)=>`<button type="button" class="pt" data-pt="${i}" aria-pressed="false"><span class="pi"><img src="${IMGC['t:'+p.id]||p.src}" alt=""><i></i></span><small>${o.cap(p)}</small></button>`).join('')}</div>`;
+ P.paint=()=>{const g=P.box?.firstElementChild;if(!g)return;[...g.children].forEach((b,i)=>{const n=P.pick.indexOf(i),u=P.ready[key(i)],im=b.querySelector('img');b.setAttribute('aria-pressed',n>=0);b.querySelector('i').textContent=n<0?'':n+1;if(n>=0&&u&&im.dataset.u!==key(i)){im.src=u;im.dataset.u=key(i)}});o.state(P)};
+ P.run=async()=>{P.paint();if(P.busy)return;P.busy=true;let i;
+  while(P.box.isConnected&&(i=P.pick.find(i=>!P.ready[key(i)]))!=null){const k=key(i),lg=P.logo;let u=null;try{u=await make(ph[i],i,lg)}catch(e){}
+   if(u)P.ready[k]=u;else{P.pick=P.pick.filter(x=>x!==i);toast('Có ảnh chưa tải được, em bỏ ra khỏi lượt này')}P.paint();await new Promise(r=>setTimeout(r,0))}
+  P.busy=false};
+ P.mount=el=>{P.box=el;el.innerHTML=P.html();P.run()};
+ P.set=a=>{P.pick=a;P.run()};
+ P.tap=i=>{if(P.pick.includes(i))P.set(P.pick.filter(x=>x!==i));else if(o.lock?.(ph[i]))toast('Ảnh sổ này chưa che thông tin chủ. Anh mở lô, bấm Chỉnh vùng che sổ trước đã');else P.set([...P.pick,i])};
+ return P}
+const nutNhanh=(nb=true)=>`<div class="row qk"><button type="button" class="btn sm" data-qk="all">Tất cả</button>${nb?'<button type="button" class="btn sm" data-qk="nb">Ảnh nổi bật</button>':''}<button type="button" class="btn sm" data-qk="none">Bỏ hết</button></div>`;
+const seg2=(k,a,on)=>`<div class="seg" role="group" style="margin:0">${a.map(([v,t])=>`<button type="button" data-${k}="${v}" aria-pressed="${v===on}">${t}</button>`).join('')}</div>`;
+const doiSeg=(k,v)=>$('#sheetIn').querySelectorAll(`[data-${k}]`).forEach(b=>b.setAttribute('aria-pressed',b.dataset[k]===v));
+
 async function copySheet(id,chan,text){const l=lotById(id);chan=chan||S.cfg.copyChan;let seed=S.capSeed[l.id+chan]||0;
  let c=text?{text,sig:document.getElementById('cap-'+id)?.dataset.sig}:caption(l,chan,seed);
- const ph=photosOf(l,S.cfg.fbKinds);const base=Date.now()%100000;const order=S.cfg.vary?shuffle(ph,rng(base)):ph;const ready=[];
+ const ph=photosOf(l),base=Date.now()%100000,lock=p=>chuaChe(l,p),nho=S.fbpick[l.id];
+ const all=()=>{const a=ph.map((p,i)=>i).filter(i=>S.cfg.fbKinds.includes(ph[i].k)&&!lock(ph[i]));return S.cfg.vary?shuffle(a,rng(base)):a};
+ const nhoIx=nho?nho.map(x=>ph.findIndex(p=>p.id===x)).filter(i=>i>=0&&!lock(ph[i])):null;let rieng=!!nho;
+ const P=mkPick(ph,nho&&(nhoIx.length||!nho.length)?nhoIx:all(),async(p,i,lg)=>{const u=p.k==='so'?await masked(l,p):await getImg(p.id,'f');return S.cfg.vary?variant(u,base+i*31,lg):lg?stamp(u,base+i*31):u},
+  {lock,cap:p=>esc(p.lab)+(lock(p)?' · <b style="color:var(--red)">CHƯA CHE</b>':''),state:P=>{const n=P.pick.length,ok=P.ok(),g=$('#goCopy');if(!g)return;g.disabled=!ok;g.innerHTML=!ok?`Đang chuẩn bị ảnh ${P.done()}/${n}…`:IC.copy+(n?`Lưu ${n} ảnh + chép caption`:'Chép caption, không kèm ảnh');$('#goImg').disabled=!ok||!n;$('#cpCnt').textContent=n;
+   $('#cpNote').textContent=n?`Caption vào bộ nhớ tạm, bảng chia sẻ hiện ra, chọn “Lưu ${n} hình ảnh”. Sang Facebook chọn ảnh vừa lưu rồi dán caption.`:'Caption vào bộ nhớ tạm, anh sang Facebook dán là xong.'}});
+ P.logo=!!S.cfg.logo;
  openSheet(`Copy lô ${esc(l.code)} để đăng`,`
  <div class="seg" role="group" aria-label="Kênh">${CH.map(([k,t])=>`<button data-cch="${k}" aria-pressed="${chan===k}">${t}</button>`).join('')}</div>
  <textarea class="cap" id="cpCap" aria-label="Caption">${esc(c.text)}</textarea>
- <div class="row"><button class="btn sm" data-newcap>Đổi caption</button><span class="note">${S.cfg.vary?'Ảnh đã được làm khác đi, logo đổi góc':'Ảnh gốc'}</span></div>
- <div class="varwrap" id="vw">${order.map(p=>`<figure><div class="empty" style="aspect-ratio:4/3;padding:0;display:grid;place-items:center;font-size:13px">Đang tạo…</div><figcaption>${esc(p.lab)}</figcaption></figure>`).join('')}</div>
- <button class="btn pri" id="goCopy" disabled style="min-height:56px;font-size:17px">${IC.copy}Lưu ${order.length} ảnh + chép caption</button>
- <p class="note" id="cpNote">Bấm một lần: caption vào bộ nhớ tạm, bảng chia sẻ của iPhone hiện ra, chọn “Lưu ${order.length} hình ảnh”. Sang Facebook chọn ảnh vừa lưu rồi dán caption.</p>`,
- async e=>{const t=e.target.closest('button');if(!t)return;
-  if(t.dataset.cch){copySheet(id,t.dataset.cch)}
-  else if(t.dataset.newcap!=null){remember(l,chan,c.sig);seed=(S.capSeed[l.id+chan]||0)+1;S.capSeed[l.id+chan]=seed;LS.set('capSeed',S.capSeed);c=caption(l,chan,seed);$('#cpCap').value=c.text}
-  else if(t.id==='goCopy'){const lk=leak($('#cpCap').value,l);if(lk.length){toast('Caption có '+lk.join(', ')+'. Em không cho chép, anh xóa đi đã');return}const p=copyText($('#cpCap').value);const res=await shareFiles(ready,null,'lo-'+l.code);await p;remember(l,chan,c.sig);
-   if(res==='ok')toast('Đã chép caption và lưu ảnh');else if(res==='cancel')toast('Đã chép caption, anh chưa lưu ảnh');
-   else{toast('Đã chép caption');$('#cpNote').innerHTML='<b>Máy này không mở được bảng lưu ảnh.</b> Caption đã chép xong. Ảnh: giữ tay vào từng ảnh để lưu.'}}});
- const figs=$('#vw').children;
- for(let i=0;i<order.length;i++){let u=order[i].k==='so'&&S.cfg.maskSo?await masked(l,order[i]):await fullOf(order[i]);if(S.cfg.vary)u=await variant(u,base+i*31);ready[i]=u;if(!figs[i]||!document.contains(figs[i]))return;figs[i].innerHTML=`<img src="${u}" alt="${esc(order[i].lab)}"><figcaption>Ảnh ${i+1} · ${esc(order[i].lab)}</figcaption>`}
- const g=$('#goCopy');if(g)g.disabled=false}
+ <div class="row"><button class="btn sm" data-newcap>Đổi caption</button></div>
+ ${ph.length?`<div><div class="sec" style="margin:0 0 6px">Chọn ảnh (<span id="cpCnt">0</span>/${ph.length}) · chạm để chọn hoặc bỏ</div>${nutNhanh()}</div><div id="cpPh"></div>
+ ${seg2('lg',[['1','Có logo'],['0','Không logo']],P.logo?'1':'0')}`:'<p class="note">Lô này chưa có ảnh.</p><span id="cpCnt" hidden></span><div id="cpPh" hidden></div>'}
+ <div class="cpbar"><button class="btn pri" id="goCopy" disabled style="min-height:56px;font-size:17px;width:100%"></button></div>
+ <div class="row qk"><button class="btn" id="goCap">Chỉ chép caption</button><button class="btn" id="goImg" disabled>Chỉ lưu ảnh</button></div>
+ <p class="note" id="cpNote"></p>`,
+ async e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+  const chep=()=>{const lk=leak($('#cpCap').value,l);if(lk.length){toast('Caption có '+lk.join(', ')+'. Em không cho chép, anh xóa đi đã');return null}remember(l,chan,c.sig);return copyText($('#cpCap').value)};
+  const nhoLai=()=>{if(rieng)S.fbpick[l.id]=P.pick.map(i=>ph[i].id);else delete S.fbpick[l.id];LS.set('fbpick',S.fbpick)};
+  if(d.cch){chan=d.cch;doiSeg('cch',chan);seed=S.capSeed[l.id+chan]||0;c=caption(l,chan,seed);$('#cpCap').value=c.text}
+  else if(d.newcap!=null){remember(l,chan,c.sig);seed=(S.capSeed[l.id+chan]||0)+1;S.capSeed[l.id+chan]=seed;LS.set('capSeed',S.capSeed);c=caption(l,chan,seed);$('#cpCap').value=c.text}
+  else if(d.pt!=null){rieng=true;P.tap(+d.pt)}
+  else if(d.qk){rieng=d.qk!=='all';P.set(d.qk==='all'?all():d.qk==='nb'?noiBat(l,ph):[])}
+  else if(d.lg){P.logo=d.lg==='1';doiSeg('lg',d.lg);P.run()}
+  else if(t.id==='goCap'){const p=chep();if(p){await p;toast('Đã chép caption')}}
+  else if(t.id==='goCopy'||t.id==='goImg'){const im=t.id==='goImg',p=im?1:chep();if(!p)return;nhoLai();if(!P.pick.length){await p;toast('Đã chép caption');return}
+   const res=await shareFiles(P.urls(),null,'lo-'+l.code);await p;const cc=im?'':'Đã chép caption';
+   if(res==='ok')toast(im?'Đã lưu ảnh':'Đã chép caption và lưu ảnh');else if(res==='cancel')toast(im?'Anh chưa lưu ảnh':cc+', anh chưa lưu ảnh');
+   else{if(cc)toast(cc);$('#cpNote').innerHTML='<b>Máy này không mở được bảng lưu ảnh.</b> Anh giữ tay (hoặc bấm chuột phải) vào từng ảnh để lưu.'}}});
+ P.mount($('#cpPh'))}
 
-/* ---- Chia sẻ cho khách: 1 hoặc nhiều lô ---- */
+/* ---- Chia sẻ: khách (có logo) hoặc môi giới (không logo, không tên và số của mình) ---- */
 async function shareSheet(ids,only){const ls=ids.map(lotById).filter(Boolean);const multi=ls.length>1;
- let per=multi?S.cfg.multiPer:0;let maps=true;
- const bare=p=>p.k==='so'&&(!S.cfg.maskSo||!masksOf(p.l,'so',p.i).length);
- const listPh=()=>{if(only)return photosOf(ls[0]).filter(p=>only.has(p.id)).map(x=>({l:ls[0],...x}));const a=[];ls.forEach(l=>{let p=photosOf(l,S.cfg.custKinds);if(per)p=p.slice(0,per);p.forEach(x=>a.push({l,...x}))});const co=new Set();ls.forEach(l=>pjPhotos(l.node).forEach(x=>{if(!co.has(x.id)){co.add(x.id);a.push({l,...x,pj:1})}}));return a};
- const pick0=()=>new Set(ph.map((p,i)=>p.pj||bare(p)?-1:i).filter(i=>i>=0));let ph=listPh(),pick=pick0(),ready={};
- const draw=()=>`<div class="varwrap">${ph.map((p,i)=>`<figure class="${pick.has(i)?'':'off'}"><img src="${ready[i]||p.src}" alt="${esc(p.lab)}"><label class="ck"><input type="checkbox" data-pk="${i}" ${pick.has(i)?'checked':''}> Gửi</label><figcaption>${p.pj?esc(p.fromName)+' · ':multi?'Lô '+esc(p.l.code)+' · ':''}${esc(p.lab)}${p.k==='so'?bare(p)?' · <b style="color:var(--red)">CHƯA CHE</b>':' · đã che':''}</figcaption></figure>`).join('')}</div>`;
- const prep=async()=>{for(let i=0;i<ph.length;i++){const p=ph[i];if(ready[i])continue;ready[i]=p.k==='so'&&S.cfg.maskSo?await masked(p.l,p):await fullOf(p)}if(document.getElementById('shPh'))$('#shPh').innerHTML=draw()};
- openSheet(multi?`Gửi ${ls.length} lô cho khách`:`Gửi lô ${esc(ls[0].code)} cho khách`,`
- <div class="bigacts"><button class="btn zalo" data-via="Zalo">Zalo</button><button class="btn msg" data-via="Messenger">Messenger</button><button class="btn" data-via="ứng dụng khác">Ứng dụng khác</button></div>
- <p class="note" id="shNote" style="margin:0">Bấm một nút: tin nhắn được chép sẵn và bảng chia sẻ mở ra với ảnh đã chọn, anh chọn Zalo hoặc Messenger rồi chọn khách. Nếu ứng dụng không nhận chữ kèm ảnh, anh chỉ cần dán.</p>
- <div class="row"><label class="ck"><input type="checkbox" id="shMap" checked> Kèm link Google Maps</label>${multi?`<label class="f" style="flex:1">Ảnh mỗi lô<select id="shPer">${[1,2,3,0].map(n=>`<option value="${n}" ${per===n?'selected':''}>${n?n+' ảnh':'Tất cả ảnh'}</option>`).join('')}</select></label>`:''}</div>
- <textarea class="cap" id="shTxt" aria-label="Tin nhắn gửi khách">${esc(custMsg(ids,true))}</textarea>
- <div class="sec" style="margin:0">Ảnh gửi kèm (<span id="shCnt">${pick.size}</span>)</div>${ph.some(p=>p.pj)?'<p class="note" style="margin:0">Sơ đồ dự án nằm ở cuối, đang tắt. Khách cần thì bấm <b>Gửi</b> dưới ảnh đó.</p>':''}${ph.some(bare)?'<p class="note" style="margin:0;color:var(--red)"><b>Ảnh sổ chưa vẽ vùng che nên đang tắt</b>, để khỏi lộ tên chủ. Anh mở lô › Chỉnh vùng che sổ, quét ô cần che rồi gửi.</p>':''}<div id="shPh">${draw()}</div>
+ let per=multi?S.cfg.multiPer:0,maps=true,ai='khach',P;const base=Date.now()%100000,bare=p=>chuaChe(p.l,p);
+ const listPh=()=>{if(only)return[...only].map(x=>photosOf(ls[0]).find(p=>p.id===x)).filter(Boolean).map(x=>({l:ls[0],...x}));const a=[];ls.forEach(l=>{let p=photosOf(l,S.cfg.custKinds);if(per)p=p.slice(0,per);p.forEach(x=>a.push({l,...x}))});const co=new Set();ls.forEach(l=>pjPhotos(l.node).forEach(x=>{if(!co.has(x.id)){co.add(x.id);a.push({l,...x,pj:1})}}));return a};
+ const all=ph=>ph.map((p,i)=>p.pj||bare(p)?-1:i).filter(i=>i>=0);
+ const moi=()=>{const ph=listPh();P=mkPick(ph,all(ph),async(p,i,lg)=>{const u=p.k==='so'&&S.cfg.maskSo?await masked(p.l,p):await getImg(p.id,'f');return lg&&!p.pj&&p.k!=='so'&&p.k!=='quyhoach'?stamp(u,base+i*31):u},
+  {cap:p=>(p.pj?esc(p.fromName)+' · ':multi?'Lô '+esc(p.l.code)+' · ':'')+esc(p.lab)+(p.k==='so'?bare(p)?' · <b style="color:var(--red)">CHƯA CHE</b>':' · đã che':''),
+   state:P=>{const c=$('#shCnt');if(!c)return;const ok=P.ok();c.textContent=P.pick.length;$('#shWait').textContent=ok?'':` · đang chuẩn bị ${P.done()}/${P.pick.length}…`;$('#sheetIn').querySelectorAll('[data-via]').forEach(b=>b.disabled=!ok)}});P.logo=ai==='khach';P.mount($('#shPh'))};
+ const txt=()=>$('#shTxt').value=custMsg(ids,maps,ai==='mg');const ph0=listPh();
+ openSheet(multi?`Gửi ${ls.length} lô`:`Gửi lô ${esc(ls[0].code)}`,`
+ ${seg2('ai',[['khach','Gửi khách'],['mg','Gửi môi giới']],ai)}
+ <p class="note" id="shAi" style="margin:0"></p>
+ <textarea class="cap" id="shTxt" aria-label="Tin nhắn gửi đi">${esc(custMsg(ids,true))}</textarea>
+ <div class="row"><label class="ck"><input type="checkbox" id="shMap" checked> Kèm link Google Maps</label>${multi&&!only?`<label class="f" style="flex:1">Ảnh mỗi lô<select id="shPer">${[1,2,3,0].map(n=>`<option value="${n}" ${per===n?'selected':''}>${n?n+' ảnh':'Tất cả ảnh'}</option>`).join('')}</select></label>`:''}</div>
+ <div><div class="sec" style="margin:0 0 6px">Ảnh gửi kèm (<span id="shCnt">0</span>)<span id="shWait"></span></div>${nutNhanh(!multi)}</div>${ph0.some(p=>p.pj)?'<p class="note" style="margin:0">Sơ đồ dự án nằm ở cuối, đang tắt. Cần thì chạm vào ảnh đó.</p>':''}${ph0.some(bare)?'<p class="note" style="margin:0;color:var(--red)"><b>Ảnh sổ chưa vẽ vùng che nên đang tắt</b>, để khỏi lộ tên chủ. Anh mở lô › Chỉnh vùng che sổ, quét ô cần che rồi gửi.</p>':''}<div id="shPh"></div>
+ <div class="cpbar"><div class="bigacts"><button class="btn zalo" data-via="Zalo">Zalo</button><button class="btn msg" data-via="Messenger">Messenger</button><button class="btn" data-via="ứng dụng khác">Ứng dụng khác</button></div></div>
+ <p class="note" id="shNote" style="margin:0">Bấm một nút: tin nhắn được chép sẵn và bảng chia sẻ mở ra với ảnh đã chọn. Nếu ứng dụng không nhận chữ kèm ảnh, anh chỉ cần dán.</p>
  <p class="note">Không bao giờ có: giá chủ, tên và số chủ đất, hoa hồng, ghi chú riêng, giao dịch. Ảnh sổ được che theo vùng anh đã vẽ.</p>`,
- async e=>{const t=e.target.closest('button');if(!t||!t.dataset.via)return;const via=t.dataset.via;const txt=$('#shTxt').value;const p=copyText(txt);
-  const res=await shareFiles([...pick].sort((a,b)=>a-b).map(i=>ready[i]||ph[i].src),txt,multi?'lo-dat':'lo-'+ls[0].code);await p;
+ async e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+  if(d.pt!=null)return P.tap(+d.pt);
+  if(d.qk)return P.set(d.qk==='all'?all(P.ph):d.qk==='nb'?noiBat(ls[0],P.ph):[]);
+  if(d.ai){ai=d.ai;doiSeg('ai',ai);maps=ai==='khach';$('#shMap').checked=maps;P.logo=ai==='khach';loiAi();txt();return P.run()}
+  if(!d.via)return;const v=$('#shTxt').value,p=copyText(v);
+  const res=await shareFiles(P.urls(),v,multi?'lo-dat':'lo-'+ls[0].code);await p;
   if(res==='ok')toast('Đã gửi qua bảng chia sẻ');else if(res==='cancel')toast('Đã chép tin nhắn');
-  else{toast('Đã chép tin nhắn');$('#shNote').innerHTML=`<b>Máy này không mở được bảng chia sẻ.</b> Tin nhắn đã chép, anh dán vào ${esc(via)}. Ảnh: giữ tay vào từng ảnh để lưu.`}});
- $('#sheetIn').onchange=e=>{const t=e.target;if(t.id==='shMap'){maps=t.checked;$('#shTxt').value=custMsg(ids,maps)}
-  if(t.id==='shPer'){per=+t.value;ph=listPh();pick=pick0();ready={};$('#shPh').innerHTML=draw();$('#shCnt').textContent=pick.size;prep()}
-  if(t.dataset.pk!=null){const i=+t.dataset.pk;t.checked?pick.add(i):pick.delete(i);$('#shPh').innerHTML=draw();$('#shCnt').textContent=pick.size}};
- prep()}
+  else{toast('Đã chép tin nhắn');$('#shNote').innerHTML=`<b>Máy này không mở được bảng chia sẻ.</b> Tin nhắn đã chép, anh dán vào ${esc(d.via)}. Ảnh: giữ tay (hoặc bấm chuột phải) vào từng ảnh để lưu.`}});
+ const loiAi=()=>$('#shAi').innerHTML=ai==='khach'?'Ảnh <b>có logo</b>, tin nhắn có tên và số của anh.':'Ảnh <b>không logo</b>, tin nhắn <b>không có tên và số của anh</b> để môi giới gửi tiếp cho khách. Link vị trí đang tắt, cần thì bật lại.';
+ $('#sheetIn').onchange=e=>{const t=e.target;if(t.id==='shMap'){maps=t.checked;txt()}if(t.id==='shPer'){per=+t.value;moi()}};
+ loiAi();moi()}
 
 /* ---- Thêm / sửa lô ---- */
 let pend={};
@@ -1360,7 +1427,10 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  else if(t.id==='cPull')pull();else if(t.id==='cPush'){flush();toast('Đang lưu lên Google…')}
  else if(t.id==='cOff'){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Bấm lần nữa: máy này ngắt kết nối (dữ liệu trên Google vẫn còn)';return}CONN=null;LS.set('conn',null);render()}
  else if(t.id==='cLogoClr'){S.cfg.logoImg=null;saveCfg();logoImage();render();toast('Dùng lại logo Thành Công')}});
-document.querySelector('nav.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.view=b.dataset.v;render();scrollTo(0,0)});
+/* Bấm Kho hàng (hoặc logo) là về đầu kho, bỏ hết lọc và tìm kiếm */
+function dauKho(){if(!CONN)return;Object.assign(S,{view:'kho',node:null,q:'',area:'',proj:'',price:'',loai:'',tag:'',status:'all',sel:null});render();scrollTo(0,0)}
+document.querySelector('nav.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v==='kho')dauKho();else{S.view=b.dataset.v;render();scrollTo(0,0)}});
+$('#logoMark').parentElement.style.cursor='pointer';$('#logoMark').parentElement.addEventListener('click',dauKho);
 $('#main').addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;refreshKho()}});
 $('#tbar').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const top=()=>scrollTo({top:0,behavior:'smooth'});
  const go=id=>{S.node=id||null;S.tag='';S.q='';render();scrollTo(0,0)};if(t.id==='tback')go(node(S.node)?.parent);else if(t.id==='thome')go(null);else if(t.id==='ttop')top();else if(t.id==='tfind'){top();setTimeout(()=>$('#q')?.focus(),350)}else if(t.id==='tfilter')filterSheet();else if(t.id==='tsel'){S.sel=[];render()}
