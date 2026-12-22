@@ -312,7 +312,8 @@ header.top .brand b{color:#D4B86A;letter-spacing:.2px}
 .conn .f{text-align:left}.conn ol{text-align:left;margin:0;padding-left:20px;display:grid;gap:6px}
 .nophoto{display:grid;place-items:center;color:var(--mute);font-size:14px;background:var(--panel);aspect-ratio:4/3}
 .thumbs .tw{position:relative;display:inline-block}.thumbs .tw button{position:absolute;top:2px;right:2px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:16px;line-height:1}
-.thumbs .tw.gone img{opacity:.25}
+.thumbs .tw.gone img{opacity:.25}.thumbs .tw{flex:none;width:112px}.thumbs .tw img{width:112px;height:84px;display:block}.thumbs .tw select{width:100%;font-size:13px;min-height:34px;padding:4px 6px;margin-top:4px;border-radius:8px}
+.bgrp{display:grid;gap:8px;padding:10px 0;border-top:1px solid var(--line)}.bgrp .f select{font-weight:700}
 .ksearch{display:flex;margin:0 0 12px}
 .ksearch input{flex:1;height:50px;border-radius:14px;border:2px solid var(--line);padding:0 16px;font-size:17px;background:var(--card)}
 .ksearch input:focus{border-color:var(--acc);outline:none}
@@ -463,7 +464,7 @@ async function api(action,data={},c=CONN){const r=await fetch(c.url,{method:'POS
 let flushing=false,flushT=null,retryT=null;
 function flushSoon(){clearTimeout(flushT);flushT=setTimeout(flush,500);syncUI()}
 async function flush(){if(flushing||!CONN)return syncUI();if(!OUT.length){NET='ok';return syncUI()}flushing=true;syncUI();
- try{while(OUT.length){const op=OUT[0];
+ try{while(OUT.length){OUT=[...OUT.filter(o=>o.op!=='up'),...OUT.filter(o=>o.op==='up')];const op=OUT[0];
    if(op.op==='up'){INFL=1;await doUpload(op);OUT.shift()}
    else{let n=0;while(n<OUT.length&&n<40&&OUT[n].op!=='up')n++;INFL=n;await api('sync',{ops:OUT.slice(0,n)});OUT.splice(0,n)}
    INFL=0;LS.set('outbox',OUT);NET='ok';syncUI()}}
@@ -483,7 +484,8 @@ function applyServer(d){
  for(const t in TBL)for(const o of TBL[t]())if(!SNAP[t][o.id])SNAP[t][o.id]=JSON.stringify(o);
  const c=Object.assign({},S.cfg);delete c.logoImg;SNAP._cfg=JSON.stringify(c);SNAP._tpl=JSON.stringify(S.tpl);
  for(const k in TBL)LS.set(k,TBL[k]());LS.set('cfg',S.cfg);LS.set('tpl2',S.tpl);LS.set('snap',SNAP)}
-async function pull(quiet){if(!CONN)return;try{if(OUT.length)await flush();const d=await api('load');applyServer(d);LASTLOAD=Date.now();NET='ok';
+async function pull(quiet){if(!CONN)return;try{if(OUT.length)await flush();if(OUT.length||flushing){syncUI();if(!quiet)toast('Đang lưu lên Google, xong mới tải về được');return}
+  const mark=JSON.stringify(SNAP),d=await api('load');if(OUT.length||flushing||JSON.stringify(SNAP)!==mark){syncUI();return}applyServer(d);LASTLOAD=Date.now();NET='ok';
   if(!$('#sheet').classList.contains('on')&&!(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)))render();else syncUI();
   if(!quiet)toast('Đã tải dữ liệu mới nhất')}catch(e){NET='err';NET_MSG=e.message;syncUI();if(!quiet)toast('Không tải được: '+e.message)}}
 async function connect(url,key){url=String(url||'').trim();key=String(key||'').trim();
@@ -521,7 +523,7 @@ async function addPhoto(lot,k,full){const pid='p'+Date.now().toString(36)+Math.r
 async function doUpload(op){const rec=PHOTOS.find(p=>p.id===op.pid);if(!rec||rec.f)return;
  const full=IMGC['f:'+rec.id]||await IDB.get('f:'+rec.id),thumb=IMGC['t:'+rec.id]||await IDB.get('t:'+rec.id);if(!full)return;
  const l=lotById(rec.lot);const r=await api('photoUp',{folder:l?`Lô ${l.code} · ${sub(l).duan} (${l.id})`:'Chưa xếp',name:`${l?l.code:'lo'}-${KLAB[rec.k]||rec.k}-${rec.i+1}-${rec.id}`,full:full.split(',')[1],thumb:(thumb||full).split(',')[1]});
- rec.f=r.f;rec.t=r.t;save()}
+ const now=PHOTOS.find(p=>p.id===op.pid);if(!now)return;now.f=r.f;now.t=r.t;save()}
 const applyUI=()=>{document.documentElement.dataset.ui='a'};applyUI();
 /* Số tiền: tự chấm phần nghìn như chuyển khoản (1.250 triệu), dấu phẩy là phần lẻ */
 const fmtN=n=>{if(!n||!isFinite(n))return'';const[i,d]=String(+n).split('.');return i.replace(/\B(?=(\d{3})+(?!\d))/g,'.')+(d?','+d:'')};
@@ -811,6 +813,7 @@ function vCai(){const c=S.cfg;
  <fieldset><legend>Hiển thị</legend>
   <label class="f">Màu nền<select id="cTheme">${[['gio','Tự đổi theo giờ: sáng 6h–18h, tối sau 18h'],['may','Theo cài đặt sáng/tối của máy'],['sang','Luôn sáng'],['toi','Luôn tối']].map(([v,t])=>`<option value="${v}" ${(c.theme||'gio')===v?'selected':''}>${t}</option>`).join('')}</select></label>
   <label class="ck"><input type="checkbox" id="cOld" ${c.showOld?'checked':''}> Hiện địa chỉ cũ trong ngoặc (tắt khi đã quen tên mới)</label></fieldset>
+ <fieldset><legend>Công thức xếp ảnh hàng loạt</legend><p class="note" style="margin:0">App nhận ra 4 nhóm ảnh. Anh chọn mỗi nhóm vào loại nào.</p>${NHOM.map(([g,t])=>`<label class="f">${t}<select data-luat="${g}">${KINDS.map(([k,n])=>`<option value="${k}" ${luat(g)===k?'selected':''}>${n}</option>`).join('')}</select></label>`).join('')}</fieldset>
  <fieldset><legend>Đăng bài mỗi ngày</legend>
   <div><div class="note" style="margin-bottom:4px">Số lô gợi ý mỗi ngày</div><div class="stepper"><button data-step="-1" aria-label="Bớt 1 lô">−</button><output>${c.perDay}</output><button data-step="1" aria-label="Thêm 1 lô">+</button>${[10,15,20].map(n=>`<button class="chip" data-per="${n}" aria-pressed="${c.perDay===n}">${n} lô</button>`).join('')}</div></div>
   <label class="f">Tối đa mỗi phường/xã một ngày<input id="cPerXa" type="number" min="1" max="20" value="${c.perXa}"></label>
@@ -989,28 +992,28 @@ function photoInfo(f){return new Promise(res=>{const fr=new FileReader();fr.oner
   if(L>185&&sat<.16){white++;if(y>=s/2)wb++}if(r>200&&gg>150&&b>150&&r-gg>18&&sat<.35)pink++;if((r>190&&gg<70&&b<70)||(r>215&&gg>185&&b<70&&sat>.65))mark++;
   if(y<s*.3){top++;if((b>120&&b>r+12&&b>=gg)||(L>200&&sat<.1))sky++}}
  const N2=s*s,avg=lum.reduce((a,b)=>a+b,0)/N2;
+ const md=a=>{a.sort((x,y)=>x-y);return a[a.length>>1]},A=[],B=[],LL=[],pq=[];for(let y=0;y<s;y++)for(let x=0;x<s;x++){const i=(y*s+x)*4,L=(d[i]+d[i+1]+d[i+2])/3+1,u=(d[i]-d[i+1])/L,v=(d[i+1]-d[i+2])/L;pq.push([u,v]);if(x>=40&&x<160&&y>=40&&y<160){A.push(u);B.push(v);LL.push(lum[y*s+x])}}
+ const mu=md(A),mv=md(B),ml=md(LL);let un=0,fl=0;for(let y=20;y<180;y++)for(let x=20;x<180;x++){const i=y*s+x;if(Math.hypot(pq[i][0]-mu,pq[i][1]-mv)<.09)un++;if(Math.abs(lum[i+1]-lum[i])+Math.abs(lum[i+s]-lum[i])<ml*.08)fl++}
  let hash='';const g9=document.createElement('canvas');g9.width=9;g9.height=8;const q=g9.getContext('2d',{willReadFrequently:true});q.drawImage(im,0,0,9,8);const z=q.getImageData(0,0,9,8).data;
  for(let y=0;y<8;y++)for(let x=0;x<8;x++){const a=(y*9+x)*4,b2=a+4;hash+=(z[a]+z[a+1]+z[a+2]>z[b2]+z[b2+1]+z[b2+2])?'1':'0'}
  let sharp=0;for(let y=1;y<s-1;y++)for(let x=1;x<s-1;x++){const i=y*s+x,v=4*lum[i]-lum[i-1]-lum[i+1]-lum[i-s]-lum[i+s];sharp+=v*v}sharp/=(s-2)*(s-2);
- res({url,W,H,ex:await exifOf(f),png:/png/i.test(f.type),white:white/N2,wb:wb/(N2/2),pink:pink/N2,mark:mark/N2,sky:sky/top,avg,hash,sharp})};im.src=fr.result};fr.readAsDataURL(f)})}
-function guessKind(p){const ex=p.ex||{},mk=(ex.make+' '+ex.model).toLowerCase(),ratio=Math.max(p.W,p.H)/Math.min(p.W,p.H);
- const shot=!ex.make&&(p.png||ratio>=2.05)||/screenshot/i.test(ex.soft||'');
- if(/dji|hasselblad|autel/.test(mk))return p.mark>.003?['lo','flycam có vẽ ranh lô']:['flycam','máy bay DJI'];
- if((p.white>.4&&p.wb>.35||p.pink>.25)&&!shot)return['so','giấy tờ, nền trắng'];
- if(shot)return p.white>.5&&p.mark<.002?['vitri','ảnh chụp màn hình bản đồ']:p.mark>.004?['lo','ảnh chụp màn hình sơ đồ']:['vitri','ảnh chụp màn hình'];
- if(p.mark>.003)return['lo','có vẽ ranh/đánh dấu lô'];
- if(p.sky>.45)return['thucte','chụp dưới đất, thấy trời'];
- return[ex.make?'thucte':'lo',ex.make?'ảnh chụp bằng điện thoại':'ảnh nhận về'];}
+ res({url,W,H,ex:await exifOf(f),png:/png/i.test(f.type),uni:un/25600,flat:fl/25600,ml,white:white/N2,wb:wb/(N2/2),pink:pink/N2,mark:mark/N2,sky:sky/top,avg,hash,sharp})};im.src=fr.result};fr.readAsDataURL(f)})}
+/* Công thức xếp ảnh: app nhận ra 4 nhóm, mỗi nhóm vào loại nào là do anh quy định */
+const NHOM=[['giay','Giấy tờ: sổ, sơ đồ nền giấy','so'],['mh','Chụp màn hình bản đồ','vitri'],['canh','Ảnh cảnh: flycam, ảnh đã chỉnh hoặc nhận qua Zalo','flycam'],['dt','Chụp thẳng bằng điện thoại','thucte']];
+const luat=g=>S.cfg.anhLuat?.[g]||NHOM.find(x=>x[0]===g)[2];
+const setLuat=(g,k)=>{S.cfg.anhLuat=Object.assign({},S.cfg.anhLuat,{[g]:k});saveCfg()};
+function guessKind(p){const ex=p.ex||{},mk=((ex.make||'')+' '+(ex.model||'')).toLowerCase(),tall=p.H/p.W>=2.05&&!ex.make;
+ const g=p.ml>125&&(p.uni>.62&&p.flat>.6||p.uni>.85&&p.flat>.42)?'giay':tall&&p.white>.25?'mh':/apple|samsung|xiaomi|oppo|vivo|google|huawei|realme/.test(mk)?'dt':'canh';return[g,luat(g)]}
 const hamming=(a,b)=>{let n=0;for(let i=0;i<a.length;i++)if(a[i]!==b[i])n++;return n};
-async function batchAnalyze(files,onStep){const out=[];let i=0;for(const f of files){onStep&&onStep(++i,files.length);const p=await photoInfo(f);if(!p)continue;const[k,why]=guessKind(p);out.push(Object.assign(p,{k,why}))}
+async function batchAnalyze(files,onStep){const out=[];let i=0;for(const f of files){onStep&&onStep(++i,files.length);const p=await photoInfo(f);if(!p)continue;const[g,k]=guessKind(p);out.push(Object.assign(p,{g,k,why:''}))}
  for(let a=0;a<out.length;a++)for(let b=0;b<a;b++){if(out[b].dup||out[a].dup)continue;if(hamming(out[a].hash,out[b].hash)<=5){const lo=out[a].sharp>=out[b].sharp?out[b]:out[a];lo.dup=true;lo.k='bo';lo.why='trùng ảnh khác, giữ ảnh nét hơn'}}
  const sh=out.filter(p=>!p.dup).map(p=>p.sharp).sort((a,b)=>a-b),med=sh[Math.floor(sh.length/2)]||0;
- out.forEach(p=>{if(!p.dup&&p.k!=='so'&&p.k!=='vitri'&&out.length>=4&&p.sharp<med*.08&&!/dji/i.test(p.ex?.make||'')){p.k='bo';p.why='ảnh mờ'}});return out}
+ out.forEach(p=>{if(!p.dup&&(p.g==='canh'||p.g==='dt')&&out.length>=4&&p.sharp<med*.08&&!/dji/i.test(p.ex?.make||'')){p.k='bo';p.why='ảnh mờ'}});return out}
 function parseLatLng(s){s=String(s);const m=s.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||s.match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);return m?[+m[1],+m[2]]:null}
-function lotForm(id,preNode){const l=id?lotById(id):null;pend={};const gone=new Set();
+function lotForm(id,preNode){const l=id?lotById(id):null;pend={};const gone=new Set(),mv={};
  const lhRow=c=>`<div class="lhrow"><select data-lhk aria-label="Kênh liên hệ">${LH.map(k=>`<option ${c.k===k?'selected':''}>${k}</option>`).join('')}</select><input data-lhv value="${esc(c.v||'')}" placeholder="Số điện thoại hoặc dán link" aria-label="Số hoặc link"><button type="button" class="btn sm del" data-lhdel aria-label="Xóa liên hệ này">×</button></div>`;
  const opts=NODES.map(n=>`<option value="${esc(n.id)}" ${(l?l.node:(preNode||S.node))===n.id?'selected':''}>${esc(path(n.id).map(x=>x.name).join(' › '))}</option>`).join('');
- const up=k=>{const have=l?photosOf(l,[k]):[];const n=have.filter(p=>!gone.has(p.id)).length+(pend[k]||[]).length;return`<div class="upk" data-box="${k}"><div class="row"><b>${KLAB[k]}</b><span class="note">${n} ảnh</span><label class="btn sm filebtn">+ Chọn ảnh<input type="file" accept="image/*" multiple data-upk="${k}" aria-label="Chọn ${KLAB[k]}"></label></div>${have.length||pend[k]?.length?`<div class="thumbs">${have.map(p=>`<span class="tw ${gone.has(p.id)?'gone':''}"><img src="${p.src}" alt=""><button type="button" data-phdel="${p.id}" data-k="${k}" aria-label="${gone.has(p.id)?'Giữ lại ảnh':'Xóa ảnh'}">${gone.has(p.id)?'↺':'×'}</button></span>`).join('')}${(pend[k]||[]).map(u=>`<img src="${u}" alt="">`).join('')}</div>`:''}${k==='so'?'<div class="note">Sau khi lưu, vào trang lô bấm “Chỉnh vùng che sổ” để che tên, căn cước, mã QR.</div>':''}</div>`};
+ const up=k=>{const have=l?photosOf(l).filter(p=>(mv[p.id]||p.k)===k):[];const n=have.filter(p=>!gone.has(p.id)).length+(pend[k]||[]).length;return`<div class="upk" data-box="${k}"><div class="row"><b>${KLAB[k]}</b><span class="note">${n} ảnh</span><label class="btn sm filebtn">+ Chọn ảnh<input type="file" accept="image/*" multiple data-upk="${k}" aria-label="Chọn ${KLAB[k]}"></label></div>${have.length||pend[k]?.length?`<div class="thumbs">${have.map(p=>`<span class="tw ${gone.has(p.id)?'gone':''}"><img src="${p.src}" alt=""><button type="button" data-phdel="${p.id}" data-k="${k}" aria-label="${gone.has(p.id)?'Giữ lại ảnh':'Xóa ảnh'}">${gone.has(p.id)?'↺':'×'}</button><select data-mv="${p.id}" aria-label="Chuyển ảnh sang loại khác">${KINDS.map(([x,t])=>`<option value="${x}" ${x===k?'selected':''}>${t.replace('Ảnh ','')}</option>`).join('')}</select></span>`).join('')}${(pend[k]||[]).map(u=>`<img src="${u}" alt="">`).join('')}</div>`:''}${k==='so'?'<div class="note">Sau khi lưu, vào trang lô bấm “Chỉnh vùng che sổ” để che tên, căn cước, mã QR.</div>':''}</div>`};
  openSheet(l?`Sửa lô ${esc(l.code)}`:'Thêm lô mới',`<form id="lotForm" style="display:grid;gap:16px">
  <fieldset><legend>1. Thuộc phường/xã, dự án</legend><label class="f">Vị trí trong kho<select id="fNode">${opts}</select></label><button type="button" class="btn sm" data-nadd2>+ Tạo dự án/khu mới</button></fieldset>
  <fieldset><legend>2. Thông tin lô (đưa vào caption)</legend><div class="grid2">
@@ -1022,7 +1025,7 @@ function lotForm(id,preNode){const l=id?lotById(id):null;pend={};const gone=new 
   <label class="ck"><input type="checkbox" id="fHot" ${l?.hot?'checked':''}> Lô hot (ưu tiên đăng)</label>
   <label class="f">Điểm nổi bật (mỗi dòng một ý)<textarea id="fDiem" placeholder="Cách biển 500m&#10;Gần chợ">${esc(l?.diem?.join('\n')||'')}</textarea></label>
   <label class="f">Từ khóa chính (để trống app tự đặt)<input id="fKw" value="${esc(l?.kw||'')}" placeholder="bán đất Bảo Ninh Đồng Hới"></label></fieldset>
- <fieldset><legend>3. Ảnh</legend><div class="batch" id="batchBox"><label class="btn pri filebtn">+ Thêm ảnh hàng loạt (app tự phân loại)<input type="file" accept="image/*" multiple id="batchIn" aria-label="Chọn nhiều ảnh một lần"></label><p class="note" style="margin:0">Chọn hết ảnh của lô một lần. App tự xếp vào lô đất, vị trí, sổ đỏ, flycam, thực tế và bỏ ảnh trùng, ảnh mờ. Anh xem lại rồi bấm “Xếp vào lô”.</p><div id="batchRes"></div></div><div class="upl">${KINDS.map(([k])=>up(k)).join('')}</div><p class="note" style="margin:0">Chỉ lưu ảnh, không lưu video. Ảnh lưu vào Google Drive của anh (riêng tư). Bấm × để xóa ảnh.</p></fieldset>
+ <fieldset><legend>3. Ảnh</legend><div class="batch" id="batchBox"><label class="btn pri filebtn">+ Thêm ảnh hàng loạt (app tự phân loại)<input type="file" accept="image/*" multiple id="batchIn" aria-label="Chọn nhiều ảnh một lần"></label><p class="note" style="margin:0">Chọn hết ảnh của lô một lần. App chia nhóm theo công thức của anh, bỏ ảnh trùng, ảnh mờ. Anh xem lại rồi bấm “Xếp vào lô”.</p><div id="batchRes"></div></div><div class="upl">${KINDS.map(([k])=>up(k)).join('')}</div><p class="note" style="margin:0">Chỉ lưu ảnh, không lưu video. Ảnh lưu vào Google Drive của anh (riêng tư). Bấm × để xóa ảnh.</p></fieldset>
  <fieldset><legend>4. Vị trí</legend><label class="f">Dán link Google Maps hoặc tọa độ<input id="fLoc" value="${l?esc(l.lat+', '+l.lng):''}" placeholder="Link Google Maps hoặc 17.48, 106.62"></label>
   <div class="row"><button type="button" class="btn sm" id="here">Lấy vị trí tôi đang đứng</button><a class="btn sm" id="locTest" href="https://maps.google.com" target="_blank" rel="noopener">Kiểm tra trên bản đồ</a></div><p class="note" id="locNote" style="margin:0">Đứng tại lô bấm “Lấy vị trí tôi đang đứng” là có ghim chính xác.</p></fieldset>
  <fieldset class="priv"><legend>5. Thông tin riêng (không bao giờ vào caption)</legend><div class="grid2"><label class="f">Nguồn hàng<select id="fNguon">${NGUON_HANG.map(n=>`<option ${l?.nguonHang===n?'selected':''}>${n}</option>`).join('')}</select></label><label class="f">Giá chủ (triệu)<input id="fGc" class="money" inputmode="decimal" autocomplete="off" value="${fmtN(l?.priv.giachu)}"></label><label class="f">Tên chủ đất<input id="fChu" value="${esc(l?.priv.chu||'')}"></label><label class="f">Hoa hồng thỏa thuận<input id="fHh" value="${esc(l?.priv.hh||'')}" placeholder="1%, 30 triệu, ăn chênh…"></label></div><div><div style="font-size:14px;font-weight:600;margin-bottom:6px">Liên hệ chủ đất (chủ gửi qua kênh nào thì thêm kênh đó)</div><div class="lhs" id="lhList">${(l?.priv.lienhe?.length?l.priv.lienhe:[{k:'Điện thoại',v:''}]).map(lhRow).join('')}</div>
@@ -1039,13 +1042,16 @@ function lotForm(id,preNode){const l=id?lotById(id):null;pend={};const gone=new 
  $('#fLoc').oninput=()=>{const ll=parseLatLng($('#fLoc').value);$('#locTest').href=ll?`https://maps.google.com/?q=${ll[0]},${ll[1]}`:'https://maps.google.com/?q='+encodeURIComponent($('#fLoc').value)};$('#fLoc').oninput();
  let BATCH=[];const KOPT=[...KINDS,['bo','Bỏ, không lưu']];
  const drawBatch=()=>{const box=$('#batchRes');if(!box)return;if(!BATCH.length){box.innerHTML='';return}const keep=BATCH.filter(p=>p.k!=='bo').length;
-  const cnt=KINDS.map(([k,t])=>[t,BATCH.filter(p=>p.k===k).length]).filter(x=>x[1]).map(([t,n])=>`${t.replace('Ảnh ','')} ${n}`).join(' · ');
-  box.innerHTML=`<p class="note" style="margin:4px 0"><b>${keep}/${BATCH.length} ảnh giữ lại</b>${cnt?' · '+esc(cnt):''}. App đoán, anh sửa chỗ nào sai ngay dưới ảnh.</p><div class="bgrid">${BATCH.map((p,i)=>`<div class="bit ${p.k==='bo'?'off':''}"><img src="${p.url}" alt=""><span class="why">${esc(p.why)}</span><select data-bk="${i}" aria-label="Loại ảnh">${KOPT.map(([k,t])=>`<option value="${k}" ${p.k===k?'selected':''}>${t}</option>`).join('')}</select></div>`).join('')}</div>
+  const cell=(p,i)=>`<div class="bit ${p.k==='bo'?'off':''}"><img src="${p.url}" alt="">${p.why?`<span class="why">${esc(p.why)}</span>`:''}<select data-bk="${i}" aria-label="Loại ảnh">${KOPT.map(([k,t])=>`<option value="${k}" ${p.k===k?'selected':''}>${t}</option>`).join('')}</select></div>`;
+  const ix=BATCH.map((p,i)=>[p,i]),grp=NHOM.map(([g,t])=>[g,t,ix.filter(([p])=>p.g===g&&!p.why)]).filter(x=>x[2].length),bad=ix.filter(([p])=>p.why);
+  box.innerHTML=`<p class="note" style="margin:4px 0"><b>Giữ ${keep}/${BATCH.length} ảnh.</b> Chọn loại cho cả nhóm, app nhớ cho lần sau. Ảnh nào khác thì sửa riêng ngay dưới ảnh.</p>${grp.map(([g,t,a])=>`<div class="bgrp"><b>${t} (${a.length})</b><label class="f">Cả nhóm này là<select data-bg="${g}">${KINDS.map(([k,n])=>`<option value="${k}" ${luat(g)===k?'selected':''}>${n}</option>`).join('')}</select></label><div class="bgrid">${a.map(([p,i])=>cell(p,i)).join('')}</div></div>`).join('')}${bad.length?`<div class="bgrp"><b>Trùng hoặc mờ (${bad.length})</b><div class="bgrid">${bad.map(([p,i])=>cell(p,i)).join('')}</div></div>`:''}
   <div class="row" style="margin-top:8px"><button type="button" class="btn" id="batchNo">Hủy</button><button type="button" class="btn pri" id="batchOk" style="flex:1">Xếp ${keep} ảnh vào lô</button></div>`};
  const batchClick=t=>{
   if(t.id==='batchNo'){BATCH=[];drawBatch();return true}
   if(t.id==='batchOk'){let n=0;BATCH.forEach(p=>{if(p.k==='bo')return;(pend[p.k]=pend[p.k]||[]).push(p.url);n++});const ks=[...new Set(BATCH.map(p=>p.k))];BATCH=[];drawBatch();ks.forEach(k=>{const b=document.querySelector(`[data-box="${k}"]`);if(b)b.outerHTML=up(k)});toast('Đã xếp '+n+' ảnh vào lô');return true}};
  $('#sheetIn').onchange=async e=>{
+  if(e.target.dataset.mv){const pid=e.target.dataset.mv;mv[pid]=e.target.value;KINDS.forEach(([k])=>{const b=document.querySelector(`[data-box="${k}"]`);if(b)b.outerHTML=up(k)});toast('Đã chuyển sang '+KLAB[mv[pid]]+', nhớ bấm Lưu thay đổi');return}
+  if(e.target.dataset.bg){const g=e.target.dataset.bg,k=e.target.value;setLuat(g,k);BATCH.forEach(p=>{if(p.g===g&&!p.why)p.k=k});drawBatch();return}
   if(e.target.dataset.bk!=null){BATCH[+e.target.dataset.bk].k=e.target.value;drawBatch();return}
   if(e.target.id==='batchIn'&&e.target.files.length){const fs=[...e.target.files];e.target.value='';const box=$('#batchRes');
    const add=await batchAnalyze(fs,(i,n)=>{box.innerHTML=`<p class="note">Đang xem ảnh ${i}/${n}…</p>`});BATCH=BATCH.concat(add);drawBatch();return}
@@ -1058,6 +1064,8 @@ function lotForm(id,preNode){const l=id?lotById(id):null;pend={};const gone=new 
   Object.assign(o.priv,{giachu:N(v('fGc'))||g,chu:v('fChu'),lienhe:lh,sdt:(lh.find(c=>c.k==='Điện thoại')||lh.find(c=>c.k==='Zalo'))?.v||'',hh:v('fHh'),note:v('fNote')});
   if(!l)LOTS.push(o);
   if(gone.size){PHOTOS=PHOTOS.filter(p=>!gone.has(p.id));gone.forEach(pid=>{if(o.masks)delete o.masks[pid]})}
+  Object.entries(mv).forEach(([pid,k])=>{const p=PHOTOS.find(x=>x.id===pid);if(p&&p.k!==k){p.i=Math.max(-1,...PHOTOS.filter(x=>x.lot===p.lot&&x.k===k).map(x=>x.i))+1;p.k=k}});
+  save();const sb=e.target.querySelector('[type=submit]');if(sb)sb.disabled=true;
   const nNew=Object.values(pend).reduce((a,b)=>a+b.length,0);if(nNew)toast('Đang lưu '+nNew+' ảnh…');
   for(const k in pend)for(const u of pend[k])await addPhoto(o,k,u);
   save();closeSheet();render();toast(l?'Đã lưu thay đổi':'Đã thêm lô '+o.code)}}
@@ -1168,6 +1176,7 @@ $('#main').addEventListener('change',e=>{const t=e.target;
  if(t.id==='sort'){S.sort=t.value;render()}
  if(t.dataset.flt){setFilter(t.dataset.flt,t.value);render()}
  if(t.id==='cOld'){S.cfg.showOld=t.checked;saveCfg();render()}
+ if(t.dataset.luat){setLuat(t.dataset.luat,t.value);toast('Đã lưu công thức xếp ảnh')}
  if(t.id==='cTheme'){S.cfg.theme=t.value;saveCfg();applyTheme(true)}
  if(t.id==='cWm'){S.cfg.wm=t.value;saveCfg();logoImage();toast('Đã đổi logo đóng ảnh')}
  if(t.id==='cLogoFile'&&t.files[0])readFiles([t.files[0]]).then(([u])=>{if(!u)return;S.cfg.logoImg=u;saveCfg();render();toast('Đã nhận logo')})});
