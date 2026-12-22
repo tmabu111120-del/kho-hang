@@ -447,7 +447,7 @@ const NODE_KINDS=['Phường/Xã','Dự án','Phân khu','Tuyến đường','L�
 const LH=['Điện thoại','Zalo','Facebook','TikTok','Messenger','Link bài đăng của chủ','Khác'];
 const HUONG=['Đông','Tây','Nam','Bắc','Đông Nam','Tây Nam','Đông Bắc','Tây Bắc'];
 const LOAI=['Đất ở','Đất dự án','Đất TMDV','Đất du lịch','Đất nông nghiệp'];
-const NGUON_HANG=['F0 – chủ trực tiếp','F1 – qua môi giới','Hàng dự án'];
+const NGUON_HANG=['Chính chủ','F1 – qua môi giới','Hàng dự án'];
 const ST=['Chưa bán','Đã cọc','Đã bán'];
 const DSTAT={coc:'Đã cọc',cc:'Đã công chứng',xong:'Hoàn tất',huy:'Hủy cọc'};
 const MUC=['Để ở','Đầu tư','Kinh doanh','Xây cho thuê','Chưa rõ'];
@@ -587,7 +587,8 @@ const fmtN=n=>{if(!n||!isFinite(n))return'';const[i,d]=String(+n).split('.');ret
 const MTR=n=>n>=1e6?n/1e6:n;
 const N=s=>{s=String(s??'').trim();return s?MTR(parseFloat(s.replace(/\./g,'').replace(',','.'))||0):0};
 /* Sửa dữ liệu cũ: giá lưu nhầm theo đồng, vị trí mặc định không phải vị trí thật */
-function fixData(){for(const l of LOTS){l.gia=MTR(+l.gia||0);if(l.priv?.giachu)l.priv.giachu=MTR(+l.priv.giachu);if(l.lat===17.47&&l.lng===106.6){delete l.lat;delete l.lng}}
+const CC='Chính chủ';
+function fixData(){for(const l of LOTS){if(l.nguonHang?.startsWith('F0'))l.nguonHang=CC;if(l.tags?.includes('F0'))l.tags=[...new Set(l.tags.map(t=>t==='F0'?CC:t))];l.gia=MTR(+l.gia||0);if(l.priv?.giachu)l.priv.giachu=MTR(+l.priv.giachu);if(l.lat===17.47&&l.lng===106.6){delete l.lat;delete l.lng}}
  for(const t of TX)for(const k of['gia','coc','hhTT','giaChu','gtHh','htHh'])if(t[k])t[k]=MTR(+t[k]);
  S.posted=LOTS.flatMap(l=>l.pc?.d===TODAY?l.pc.c.map(c=>l.id+'|'+c):[])}
 const ND=s=>parseFloat(String(s??'').trim().replace(',','.'))||0;
@@ -788,7 +789,7 @@ function card(l){const s=sub(l),n=PHOTOS.filter(p=>p.lot===l.id).length,cv=cover
  return `<article class="lot ${on?'on':''} ${sel?'selm':''} ${l.status===2?'sold':''}"><button class="ltile" data-lid="${esc(l.id)}" ${sel?`data-pick="${esc(l.id)}" aria-pressed="${!!on}"`:`data-open="${esc(l.id)}"`} aria-label="${sel?'Chọn':'Xem'} lô ${esc(l.code)}, ${gia(l.gia)}, ${ST[l.status]}"><span class="ph"><img loading="lazy" src="${cv?.src||NOPH}" alt=""><span class="st s${l.status}">${ST[l.status]}</span>${l.hot&&l.status!==2?'<span class="hot" title="Lô hot"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3 6.6 7 .8-5.200 4.800 1.400 7L12 17.700 5.800 21.200l1.400-7L2 9.400l7-.8z"/></svg></span>':''}${sel?`<span class="tick">${on?'✓':''}</span>`:''}<span class="cnt">${n} ảnh</span></span>
  <span class="bd"><span class="price">${gia(l.gia)}</span><span class="l1"><b>${esc(l.code)}</b> · ${l.dt}m²</span>${S.big?`<span class="l2">${num(l.mt)}x${num(l.dai)}m${l.huong?' · '+esc(l.huong):''}</span><span class="l2">Đường ${num(l.duong)}m · ${giaM2(l.gia,l.dt)}</span>`:''}${!S.big&&l.huong?`<span class="l2">${esc(l.huong)}</span>`:''}${S.big||l.node!==S.node?`<span class="l2">${esc(s.duan)}</span>`:''}</span></button></article>`}
 function filtered(){const q=S.q.trim(),pr=PRICES.find(p=>p[0]===S.price);const scope=q?null:S.node;
- let a=LOTS.filter(l=>under(scope,l.node)&&under(S.area,l.node)&&under(S.proj,l.node)&&(S.status==='all'||l.status==+S.status)&&(!S.loai||l.loai===S.loai)&&(!S.tag||(S.tag==='F0'?l.nguonHang?.startsWith('F0'):l.tags.includes(S.tag)))&&(!pr||l.gia>=pr[2]&&l.gia<pr[3]));
+ let a=LOTS.filter(l=>under(scope,l.node)&&under(S.area,l.node)&&under(S.proj,l.node)&&(S.status==='all'||l.status==+S.status)&&(!S.loai||l.loai===S.loai)&&(!S.tag||(S.tag===CC?l.nguonHang===CC||l.tags.includes(CC):l.tags.includes(S.tag)))&&(!pr||l.gia>=pr[2]&&l.gia<pr[3]));
  if(q){const qf=fold(q),pm=qf.match(/^(\d+(?:[.,]\d+)?)\s*(ty|t)$/);
   if(pm){const n=parseFloat(pm[1].replace(',','.'))*1000;a=a.filter(l=>l.gia>=n&&l.gia<n+1000)}
   else{const ws=qf.split(/\s+/).filter(Boolean);a=a.filter(l=>{const hay=fold([l.code,path(l.node).map(n=>n.name+' '+n.old).join(' '),l.loai,...l.tags,l.huong,gia(l.gia),l.nguonHang,l.priv.chu,l.priv.sdt,...(l.priv.lienhe||[]).map(c=>c.v),...TX.filter(t=>t.lot===l.id).flatMap(t=>[t.ban,t.mua,t.muaSdt,t.banSdt,t.gioiThieu])].join(' '));return ws.every(w=>hay.includes(w))})}}
@@ -804,7 +805,7 @@ function filterSelects(){const projs=NODES.filter(n=>n.parent&&(!S.area||under(S
  <select data-flt="loai" class="${S.loai?'on':''}" aria-label="Loại đất"><option value="">Mọi loại đất</option>${LOAI.map(t=>`<option ${S.loai===t?'selected':''}>${t}</option>`).join('')}</select>`}
 function setFilter(k,v){S[k]=v;if(k==='area')S.proj=''}
 function kBody(){const q=S.q.trim(),qf=fold(q);const kids=q?NODES.filter(n=>fold(n.name+' '+n.old).includes(qf)):NODES.filter(n=>n.parent===S.node);
- const lots=filtered(),tags=['F0',...new Set(LOTS.flatMap(l=>l.tags))];
+ const lots=filtered(),tags=[...new Set([CC,...LOTS.flatMap(l=>l.tags)])];
  return`${q&&kids.length?'<div class="sec" style="margin-top:0">Thư mục khớp</div>':''}${foldersHtml(kids)}
  ${!NODES.length?`<div class="empty">Kho đang trống. Bấm <b>+ Thư mục mới</b> để tạo phường/xã đầu tiên, rồi vào trong tạo dự án và thêm lô.<br><br><button class="btn" data-guide>Xem cách đặt tên cho dễ tìm</button></div>`:''}
  <div class="filters">${filterSelects()}</div>
@@ -932,7 +933,7 @@ function vCai(){const c=S.cfg;
  </fieldset>
  <button class="btn pri" id="saveCfg">Lưu cài đặt</button>
  </div><div style="display:grid;gap:16px;align-content:start">
- <fieldset><legend>Cấu trúc kho</legend><p class="note" style="margin:0">Phường/Xã (tên cũ) › Dự án hoặc Tuyến đường › Phân khu › Lô. Loại đất và nhãn (đất biển, mặt tiền, F0) chọn trong từng lô, không đặt vào tên thư mục.</p>
+ <fieldset><legend>Cấu trúc kho</legend><p class="note" style="margin:0">Phường/Xã (tên cũ) › Dự án hoặc Tuyến đường › Phân khu › Lô. Loại đất và nhãn (đất biển, mặt tiền, chính chủ) chọn trong từng lô, không đặt vào tên thư mục.</p>
   <div class="tree">${treeEdit(null)}</div><div class="row"><button class="btn" data-nadd="">+ Thêm phường/xã</button><button class="btn" data-guide>Cách đặt tên cho dễ tìm</button></div>
 </fieldset>
  <fieldset><legend>Kết nối Google</legend><p class="note" style="margin:0">Dữ liệu lưu trong Google Sheets, ảnh trong Google Drive (riêng tư), lịch công chứng, hồ sơ, lấy sổ tự vào Google Lịch “Kho hàng – Giao dịch”.</p>
@@ -1290,7 +1291,7 @@ function guideSheet(){openSheet('Cách đặt tên cho dễ tìm',`<div class="g
  <section><h3>1. Thư mục ngoài cùng: phường/xã</h3><p>Tên: tên mới, ngắn, không cần chữ “Phường/Xã”. Ô <b>Tên cũ</b>: ghi tên cũ người ta còn quen gọi.</p><p>Ví dụ: tên <code>Nam Trạch</code>, tên cũ <code>Nhân Trạch, Lý Nam</code> → app hiện “Nam Trạch · cũ: Nhân Trạch, Lý Nam”. Gõ tìm “nhân trạch” vẫn ra.</p></section>
  <section><h3>2. Bên trong: dự án hoặc tuyến đường</h3><p>Đặt đúng tên khách hay gọi, có số đợt nếu có: <code>KQH Bảo Ninh 2</code>, <code>Đường Trương Pháp</code>. Lô lẻ trong xã: <code>Lô lẻ Bảo Ninh</code>.</p><p>Dự án lớn thì thêm một tầng: <code>Phân khu A</code>, <code>Phân khu B</code>.</p></section>
  <section><h3>3. Mã lô</h3><p>Ghi giống trên sơ đồ hoặc sổ: <code>B2-15</code>. Lô lẻ không có mã thì lấy chữ đầu của khu + số thứ tự: <code>BN-01</code>, <code>BN-02</code>.</p></section>
- <section><h3>4. Không đặt vào tên thư mục</h3><p>Giá, loại đất (đất ở, TMDV, du lịch, dự án), F0, đất biển, mặt tiền. Những thứ này chọn trong từng lô để <b>lọc</b>, nên một lô vừa là đất biển vừa F0 vẫn chỉ nằm một chỗ.</p></section>
+ <section><h3>4. Không đặt vào tên thư mục</h3><p>Giá, loại đất (đất ở, TMDV, du lịch, dự án), chính chủ, đất biển, mặt tiền. Những thứ này chọn trong từng lô để <b>lọc</b>, nên một lô vừa là đất biển vừa chính chủ vẫn chỉ nằm một chỗ.</p></section>
  <section><h3>5. Khi tìm</h3><p>Gõ không dấu cũng được: “bao ninh”. Gõ nhiều chữ để thu hẹp: “bao ninh B2”. Tìm theo giá: “2 tỷ” ra các lô từ 2 đến dưới 3 tỷ. Tìm được cả tên chủ, số điện thoại chủ, người mua.</p></section>
  <section><h3>6. Giống Finder trên Mac</h3><p>Bấm nút <b>⋯</b> trên thư mục để đổi tên, tạo thư mục con, thêm lô, di chuyển sang chỗ khác hoặc xóa. Đang ở trong thư mục thì có nút <b>Đổi tên</b> và <b>Thư mục mới</b> ngay dưới ô tìm.</p></section></div>`)}
 function filterSheet(){openSheet('Lọc kho hàng',`<div class="filters" style="grid-template-columns:1fr">${filterSelects()}</div>
