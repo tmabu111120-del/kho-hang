@@ -825,6 +825,7 @@ function foldersHtml(kids){if(!kids.length)return'';
  return`<div class="folders ${S.big?'to':''}">${kids.map(n=>{const ls=LOTS.filter(l=>under(n.id,l.node));return`<div class="fwrap"><button class="folder" data-node="${esc(n.id)}"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${folderIcon(n)}</svg></span><b>${esc(n.name)}</b><span class="fo">${S.cfg.showOld&&n.old?'cũ: '+esc(n.old):esc(n.kind)}</span>${cntHtml(ls,1)}</button><button class="fmenu" data-fmenu="${esc(n.id)}" aria-label="Đổi tên, di chuyển ${esc(n.name)}">⋯</button></div>`}).join('')}</div>`}
 const nFilt=()=>[S.area,S.proj,S.price,S.loai,S.tag].filter(Boolean).length+(S.status!=='all'?1:0);
 const giaSel=()=>`<select data-flt="price" class="gsel ${S.price?'on':''}" aria-label="Lọc theo giá">${PRICES.map(([k,t])=>`<option value="${k}" ${S.price===k?'selected':''}>${t}</option>`).join('')}</select>`;
+const xaSel=()=>`<select data-flt="area" class="gsel ${S.area?'on':''}" aria-label="Lọc theo phường, xã"><option value="">Mọi phường/xã</option>${areas().map(n=>`<option value="${esc(n.id)}" ${S.area===n.id?'selected':''}>${esc(n.name)}</option>`).join('')}</select>`;
 const stChips=a=>`<div class="stc" role="group" aria-label="Trạng thái">${[['all','Tất cả'],['0','Chưa bán'],['2','Đã bán'],['1','Đã cọc']].map(([v,t])=>`<button class="chip" data-${a}="${v}" aria-pressed="${S.status==v}">${t}</button>`).join('')}</div>`;
 function setFilter(k,v){S[k]=v;if(k==='area')S.proj=''}
 /* Nhiều thư mục cùng lúc thì chia từng nhóm, trong nhóm giá thấp đến cao */
@@ -835,8 +836,8 @@ function kBody(){const q=S.q.trim(),qf=fold(q);const kids=q?NODES.filter(n=>fold
  const lots=filtered();
  return`${q&&kids.length?'<div class="sec" style="margin-top:0">Thư mục khớp</div>':''}${foldersHtml(kids)}
  ${!NODES.length?`<div class="empty">Kho đang trống. Bấm <b>+ Thư mục mới</b> để tạo phường/xã đầu tiên, rồi vào trong tạo dự án và thêm lô.<br><br><button class="btn" data-guide>Xem cách đặt tên cho dễ tìm</button></div>`:''}
- ${stChips('st')}<div class="fl2">${giaSel()}<div class="osz" role="group" aria-label="Cỡ ô">${[[0,'Ô nhỏ'],[1,'Ô to']].map(([v,t])=>`<button data-osz="${v}" aria-pressed="${+S.big===v}">${t}</button>`).join('')}</div></div>
- <div class="row" style="justify-content:space-between"><div class="sec" style="margin:8px 0">${lots.length} lô${q?' khớp “'+esc(q)+'” trong cả kho':''}</div>${nFilt()?'<button class="btn sm" id="clearF">Bỏ lọc</button>':''}</div>
+ ${stChips('st')}<div class="fl2">${S.node&&!q?'':xaSel()}${giaSel()}</div>
+ <div class="row" style="justify-content:space-between"><div class="sec" style="margin:8px 0">${lots.length} lô${q?' khớp “'+esc(q)+'” trong cả kho':''}</div><div class="row">${nFilt()?'<button class="btn sm" id="clearF">Bỏ lọc</button>':''}<div class="osz" role="group" aria-label="Cỡ ô">${[[0,'Ô nhỏ'],[1,'Ô to']].map(([v,t])=>`<button data-osz="${v}" aria-pressed="${+S.big===v}">${t}</button>`).join('')}</div></div></div>
  ${lots.length&&!S.sel&&!LS.get('lpSeen',0)?'<p class="note" style="margin:0 0 8px">Chạm giữ một ô để Copy, Chia sẻ, Sửa nhanh.</p>':''}${lots.length?luoiLo(lots):(NODES.length?'<div class="empty">Không có lô nào khớp.</div>':'')}`}
 function vKho(){const cur=node(S.node),p=S.node?path(S.node):[],all=LOTS.filter(l=>under(S.node,l.node));
  return `
@@ -1380,7 +1381,7 @@ function guideSheet(){openSheet('Cách đặt tên cho dễ tìm',`<div class="g
  <section><h3>4. Không đặt vào tên thư mục</h3><p>Giá, loại đất (đất ở, TMDV, du lịch, dự án), chính chủ, đất biển, mặt tiền. Những thứ này chọn trong từng lô để <b>lọc</b>, nên một lô vừa là đất biển vừa chính chủ vẫn chỉ nằm một chỗ.</p></section>
  <section><h3>5. Khi tìm</h3><p>Gõ không dấu cũng được: “bao ninh”. Gõ nhiều chữ để thu hẹp: “bao ninh B2”. Tìm theo giá: “2 tỷ” ra các lô từ 2 đến dưới 3 tỷ. Tìm được cả tên chủ, số điện thoại chủ, người mua.</p></section>
  <section><h3>6. Giống Finder trên Mac</h3><p>Bấm nút <b>⋯</b> trên thư mục để đổi tên, tạo thư mục con, thêm lô, di chuyển sang chỗ khác hoặc xóa. Đang ở trong thư mục thì có nút <b>Đổi tên</b> và <b>Thư mục mới</b> ngay dưới ô tìm.</p></section></div>`)}
-function filterSheet(){openSheet('Lọc kho hàng',`${stChips('sst')}${giaSel()}
+function filterSheet(){openSheet('Lọc kho hàng',`${stChips('sst')}${S.node&&!S.q.trim()?'':xaSel()}${giaSel()}
  <div class="row"><button class="btn" id="sClear">Bỏ lọc</button><button class="btn pri" data-close style="flex:1">Xem ${filtered().length} lô</button></div>`,
  e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.sst){S.status=t.dataset.sst;render();filterSheet()}else if(t.id==='sClear'){Object.assign(S,{area:'',proj:'',price:'',loai:'',tag:'',status:'all'});render();filterSheet()}});
  $('#sheetIn').onchange=e=>{const f=e.target.dataset.flt;if(f){setFilter(f,e.target.value);render();filterSheet()}}}
@@ -1451,7 +1452,7 @@ document.querySelector('nav.tabs').addEventListener('click',e=>{const b=e.target
 $('#logoMark').parentElement.style.cursor='pointer';$('#logoMark').parentElement.addEventListener('click',dauKho);
 $('#main').addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;refreshKho()}});
 $('#tbar').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const top=()=>scrollTo({top:0,behavior:'smooth'});
- const go=id=>{S.node=id||null;S.tag='';S.q='';render();scrollTo(0,0)};if(t.id==='tback')go(node(S.node)?.parent);else if(t.id==='thome')go(null);else if(t.id==='ttop')top();else if(t.id==='tfind'){top();setTimeout(()=>$('#q')?.focus(),350)}else if(t.id==='tfilter')filterSheet();else if(t.id==='tsel'){S.sel=[];render()}
+ const go=id=>{S.node=id||null;S.tag='';S.area='';S.q='';render();scrollTo(0,0)};if(t.id==='tback')go(node(S.node)?.parent);else if(t.id==='thome')go(null);else if(t.id==='ttop')top();else if(t.id==='tfind'){top();setTimeout(()=>$('#q')?.focus(),350)}else if(t.id==='tfilter')filterSheet();else if(t.id==='tsel'){S.sel=[];render()}
  else if(t.id==='tadd')lotForm();else if(t.id==='tdeal')dealForm({});else if(t.id==='ttask')taskForm();else if(t.id==='tsave')$('#saveCfg')?.click()});
 $('#selbar').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
  if(t.id==='selAll'){S.sel=[...new Set([...S.sel,...filtered().map(l=>l.id)])];render()}
@@ -1465,7 +1466,7 @@ $('#main').addEventListener('change',e=>{const t=e.target;
  if(t.id==='cWm'){S.cfg.wm=t.value;saveCfg();logoImage();toast('Đã đổi logo đóng ảnh')}
  if(t.id==='cLogoFile'&&t.files[0])readFiles([t.files[0]]).then(([u])=>{if(!u)return;S.cfg.logoImg=u;saveCfg();render();toast('Đã nhận logo')})});
 $('#main').addEventListener('click',e=>{const t=e.target.closest('button,[data-open]');if(!t)return;const d=t.dataset;
- if(d.node!=null){S.node=d.node||null;S.tag='';S.q='';render();scrollTo(0,0)}
+ if(d.node!=null){S.node=d.node||null;S.tag='';S.area='';S.q='';render();scrollTo(0,0)}
  else if(d.fmenu)folderMenu(d.fmenu);
  else if(d.guide!=null)guideSheet();
  else if(d.pick){const i=S.sel.indexOf(d.pick);i<0?S.sel.push(d.pick):S.sel.splice(i,1);render()}
