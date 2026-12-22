@@ -371,8 +371,8 @@ header.top .brand b{color:#D4B86A;letter-spacing:.2px}
 @media(min-width:700px){.folders{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}.folders.to{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}}
 @media(max-width:700px){.kact{gap:6px}.kact .btn{padding:0 9px;font-size:13px;gap:5px}}
 .stc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}.stc .chip{padding:0 4px;min-height:44px}
-.fl2{display:flex;gap:8px;align-items:center}.gsel{flex:1;min-width:0;width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 12px;font-size:15px;font-weight:600}.gsel.on{border-color:var(--acc)}
-@media(min-width:700px){.stc{grid-template-columns:repeat(4,130px)}.fl2 .gsel{flex:0 0 260px}}
+.fl2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:center}.fl2 .osz{display:grid;grid-template-columns:1fr 1fr}.gsel{flex:1;min-width:0;width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 12px;font-size:15px;font-weight:600}.gsel.on{border-color:var(--acc)}
+@media(min-width:700px){.stc{grid-template-columns:repeat(4,130px)}.fl2{grid-template-columns:repeat(4,minmax(0,220px))}}
 .gh{display:flex;width:100%;align-items:baseline;gap:8px;border:0;background:none;color:var(--ink);text-align:left;padding:10px 0 8px;min-height:44px;font-size:15px}.gh b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gh span{color:var(--mute);font-size:13px;white-space:nowrap}
 .pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}@media(min-width:700px){.pgrid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
 .pt{border:0;background:none;color:inherit;padding:0;text-align:left;min-width:0;touch-action:manipulation}.pt small{display:block;font-size:12px;color:var(--mute);margin-top:2px;line-height:1.3}
@@ -481,6 +481,7 @@ const STEPS=[['coc','Đặt cọc'],['congchung','Công chứng'],['hh','Nhận 
 const SLAB=Object.fromEntries(STEPS);
 const SO_STEPS=['hoso','thue','layso'];
 const CH=[['nhom','Nhóm BĐS'],['market','Marketplace'],['canhan','Trang cá nhân'],['fanpage','Fanpage']];
+const XEP=[['nhom','Giá thấp → cao'],['dat','Giá cao → thấp'],['moi','Mới cập nhật'],['dt','Diện tích lớn']];
 const PRICES=[['','Mọi mức giá',0,Infinity],['0-1','Dưới 1 tỷ',0,1000],...[1,2,3,4,5,6,7,8,9].map(n=>[`${n}-${n+1}`,`${n}–${n+1} tỷ`,n*1000,(n+1)*1000]),['10+','Trên 10 tỷ',10000,Infinity]];
 const UIS=[['a','A · Thẻ ảnh','Ảnh to, đủ nút'],['b','B · Danh sách','Gọn, đọc nhanh'],['c','C · Album','Giống MyPic']];
 const HOOKS=[['auto','Tự chọn'],['gia','Giá'],['vitri','Vị trí'],['hiem','Hiếm, mặt tiền'],['kinhdoanh','Kinh doanh'],['bien','Gần biển']];
@@ -499,7 +500,7 @@ const TPL0={
 const CFG0={ui:'a',showOld:true,perDay:12,perXa:3,skip:3,hot:true,copyChan:'nhom',vary:true,logo:true,maskSo:true,fbKinds:['lo','vitri','flycam','thucte'],custKinds:['lo','vitri','so','quyhoach','flycam','thucte'],multiPer:2,recall:6,remind:1,gapHoso:2,gapSo:2,theme:'gio',ten:'Thành',sdt:'0914233123',wm:'trang',giaKieu:'mix',giaChu:'gia',tagsCo:'#datnenquangbinh #batdongsanquangbinh',logoImg:null};
 
 let NODES=LS.get('nodes',[]),LOTS=LS.get('lots',[]),TX=LS.get('tx',[]),TASKS=LS.get('tasks',[]),PHOTOS=LS.get('photos',[]);
-const S={view:'kho',node:null,status:'all',tag:'',area:'',proj:'',price:'',loai:'',sort:'nhom',chan:'nhom',q:'',gdTab:'lich',tch:'gia',sel:null,mon:TODAY.slice(0,7),
+const S={view:'kho',node:null,status:'all',tag:'',area:'',proj:'',price:'',loai:'',sort:LS.get('sort','nhom'),chan:'nhom',q:'',gdTab:'lich',tch:'gia',sel:null,mon:TODAY.slice(0,7),
  posted:[],big:LS.get('big',false),sigs:LS.get('sigs',{}),capSeed:LS.get('capSeed',{}),fbpick:LS.get('fbpick',{}),
  cfg:Object.assign({},CFG0,LS.get('cfg',{})),tpl:LS.get('tpl2',{})};
 /* Cài đặt lưu từ bản cũ chưa có mục quy hoạch: bật cho phần chia sẻ khách một lần */
@@ -826,18 +827,20 @@ function foldersHtml(kids){if(!kids.length)return'';
 const nFilt=()=>[S.area,S.proj,S.price,S.loai,S.tag].filter(Boolean).length+(S.status!=='all'?1:0);
 const giaSel=()=>`<select data-flt="price" class="gsel ${S.price?'on':''}" aria-label="Lọc theo giá">${PRICES.map(([k,t])=>`<option value="${k}" ${S.price===k?'selected':''}>${t}</option>`).join('')}</select>`;
 const xaSel=()=>`<select data-flt="area" class="gsel ${S.area?'on':''}" aria-label="Lọc theo phường, xã"><option value="">Mọi phường/xã</option>${areas().map(n=>`<option value="${esc(n.id)}" ${S.area===n.id?'selected':''}>${esc(n.name)}</option>`).join('')}</select>`;
+const xepSel=()=>`<select id="sort" class="gsel" aria-label="Sắp xếp">${XEP.map(([k,t])=>`<option value="${k}" ${S.sort===k?'selected':''}>${t}</option>`).join('')}</select>`;
+const oCo=()=>`<div class="osz" role="group" aria-label="Cỡ ô">${[[0,'Ô nhỏ'],[1,'Ô to']].map(([v,t])=>`<button data-osz="${v}" aria-pressed="${+S.big===v}">${t}</button>`).join('')}</div>`;
 const stChips=a=>`<div class="stc" role="group" aria-label="Trạng thái">${[['all','Tất cả'],['0','Chưa bán'],['2','Đã bán'],['1','Đã cọc']].map(([v,t])=>`<button class="chip" data-${a}="${v}" aria-pressed="${S.status==v}">${t}</button>`).join('')}</div>`;
 function setFilter(k,v){S[k]=v;if(k==='area')S.proj=''}
 /* Nhiều thư mục cùng lúc thì chia từng nhóm, trong nhóm giá thấp đến cao */
-function luoiLo(lots){const g=a=>`<div class="lots ${S.big?'to':''}">${a.map(card).join('')}</div>`,by=new Map();if(S.sort==='nhom')lots.forEach(l=>by.set(l.node,[...(by.get(l.node)||[]),l]));if(by.size<2)return g(lots);
+function luoiLo(lots){const g=a=>`<div class="lots ${S.big?'to':''}">${a.map(card).join('')}</div>`,by=new Map();if(S.sort==='nhom'||S.sort==='dat')lots.forEach(l=>by.set(l.node,[...(by.get(l.node)||[]),l]));if(by.size<2)return g(lots);
  const ten=id=>path(id).map(n=>n.name).join(' › ');
  return[...by].sort((a,b)=>ten(a[0]).localeCompare(ten(b[0]),'vi')).map(([id,a])=>`<button class="gh" ${id===S.node?'disabled':`data-node="${esc(id)}"`}><b>${esc(id===S.node?'Ngay trong thư mục này':node(id)?.name||'')}</b><span>${a.length} lô${id===S.node?'':' ›'}</span></button>${g(a)}`).join('')}
 function kBody(){const q=S.q.trim(),qf=fold(q);const kids=q?NODES.filter(n=>fold(n.name+' '+n.old).includes(qf)):NODES.filter(n=>n.parent===S.node);
  const lots=filtered();
  return`${q&&kids.length?'<div class="sec" style="margin-top:0">Thư mục khớp</div>':''}${foldersHtml(kids)}
  ${!NODES.length?`<div class="empty">Kho đang trống. Bấm <b>+ Thư mục mới</b> để tạo phường/xã đầu tiên, rồi vào trong tạo dự án và thêm lô.<br><br><button class="btn" data-guide>Xem cách đặt tên cho dễ tìm</button></div>`:''}
- ${stChips('st')}<div class="fl2">${S.node&&!q?'':xaSel()}${giaSel()}</div>
- <div class="row" style="justify-content:space-between"><div class="sec" style="margin:8px 0">${lots.length} lô${q?' khớp “'+esc(q)+'” trong cả kho':''}</div><div class="row">${nFilt()?'<button class="btn sm" id="clearF">Bỏ lọc</button>':''}<div class="osz" role="group" aria-label="Cỡ ô">${[[0,'Ô nhỏ'],[1,'Ô to']].map(([v,t])=>`<button data-osz="${v}" aria-pressed="${+S.big===v}">${t}</button>`).join('')}</div></div></div>
+ ${stChips('st')}<div class="fl2">${S.node&&!q?'':xaSel()}${giaSel()}${xepSel()}${S.node&&!q?'':oCo()}</div>
+ <div class="row" style="justify-content:space-between"><div class="sec" style="margin:8px 0">${lots.length} lô${q?' khớp “'+esc(q)+'” trong cả kho':''}</div><div class="row">${nFilt()?'<button class="btn sm" id="clearF">Bỏ lọc</button>':''}${S.node&&!q?oCo():''}</div></div>
  ${lots.length&&!S.sel&&!LS.get('lpSeen',0)?'<p class="note" style="margin:0 0 8px">Chạm giữ một ô để Copy, Chia sẻ, Sửa nhanh.</p>':''}${lots.length?luoiLo(lots):(NODES.length?'<div class="empty">Không có lô nào khớp.</div>':'')}`}
 function vKho(){const cur=node(S.node),p=S.node?path(S.node):[],all=LOTS.filter(l=>under(S.node,l.node));
  return `
@@ -1458,7 +1461,7 @@ $('#selbar').addEventListener('click',e=>{const t=e.target.closest('button');if(
  if(t.id==='selAll'){S.sel=[...new Set([...S.sel,...filtered().map(l=>l.id)])];render()}
  if(t.id==='selSend')shareSheet(S.sel)});
 $('#main').addEventListener('change',e=>{const t=e.target;
- if(t.id==='sort'){S.sort=t.value;render()}
+ if(t.id==='sort'){S.sort=t.value;LS.set('sort',S.sort);refreshKho()}
  if(t.dataset.flt){setFilter(t.dataset.flt,t.value);render()}
  if(t.id==='cOld'){S.cfg.showOld=t.checked;saveCfg();render()}
  if(t.dataset.luat){setLuat(t.dataset.luat,t.value);toast('Đã lưu công thức xếp ảnh')}
