@@ -181,6 +181,10 @@ nav.tabs button[aria-current=true]{color:var(--seaInk);font-weight:700}
 .strip img{width:132px;height:99px;object-fit:cover;border-radius:10px;display:block}
 .pjsec{display:grid;gap:10px;background:var(--panel);border-radius:16px;padding:12px 14px;margin:12px 0}
 .strip.pj img{width:150px;height:112px;background:#fff}.strip.pj figure{flex-basis:150px}.strip.pj button{border:0;padding:0;background:none;display:block}
+.strip.pj .fcard{width:150px;height:112px;border-radius:10px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;padding:8px;color:var(--ink)}
+.fcard b{background:#a3282b;color:#fff;border-radius:6px;padding:3px 8px;font-size:13px}.fcard span{font-size:12px;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;word-break:break-word}
+.fbig{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;padding:20px;text-align:center}.fbig>b{background:#a3282b;border-radius:12px;padding:14px 22px;font-size:24px}.fbig span{font-size:18px;font-weight:600;word-break:break-word}.fbig small{color:#bbb;font-size:14px}
+.fbig a,.fbig button{width:min(280px,100%);min-height:48px;display:grid;place-items:center;border-radius:12px;font-size:16px;font-weight:700}.fbig a{background:#c9b06b;color:#17140c;text-decoration:none}.fbig button:disabled{opacity:.55}
 .zoomv{position:fixed;inset:0;z-index:55;background:#0b0b0b;color:#fff;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
 .zt{display:flex;align-items:center;gap:10px;padding:8px 12px 8px 16px}.zt b{flex:1;font-size:16px}.zs{flex:1;min-height:0;overflow:hidden;display:grid;place-items:center;touch-action:none}
 .zs img{max-width:100%;max-height:100%;min-width:0;min-height:0;object-fit:contain;will-change:transform;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -407,7 +411,7 @@ const loadImg=src=>new Promise(r=>{const im=new Image();im.onload=()=>r(im);im.o
 /* ================== CẤU HÌNH ================== */
 const KINDS=[['lo','Ảnh lô đất'],['vitri','Ảnh vị trí'],['so','Ảnh sổ đỏ'],['quyhoach','Ảnh quy hoạch'],['flycam','Flycam'],['thucte','Ảnh thực tế']];
 /* Ảnh chung của dự án: gắn vào thư mục, lô bên trong dùng chung */
-const PKINDS=[['p_tong','Sơ đồ tổng'],['p_lo','Sơ đồ phân lô'],['p_map','Bản đồ vị trí'],['p_qh','Quy hoạch dự án']];
+const PKINDS=[['p_tong','Sơ đồ tổng'],['p_lo','Sơ đồ phân lô'],['p_map','Bản đồ vị trí'],['p_qh','Quy hoạch dự án'],['p_file','Bảng giá, tài liệu']];
 const KLAB=Object.fromEntries([...KINDS,...PKINDS]);
 const NODE_KINDS=['Phường/Xã','Dự án','Phân khu','Tuyến đường','Lô lẻ'];
 const LH=['Điện thoại','Zalo','Facebook','TikTok','Messenger','Link bài đăng của chủ','Khác'];
@@ -457,7 +461,7 @@ function viewOf(t,o){try{
  if(t==='lots')return[o.code,path(o.node).map(n=>n.name).join(' › '),o.gia,o.dt,o.loai||'',ST[o.status],o.priv?.chu||'',o.priv?.sdt||''];
  if(t==='tx')return[lotName(lotById(o.lot)),o.mua||'',DSTAT[o.status]||'',o.gia||'',o.date||'',ccDate(o)||''];
  if(t==='tasks')return[o.title,o.date,o.done?'Xong':''];
- if(t==='photos')return[lotById(o.lot)?.code||node(o.lot)?.name||'',KLAB[o.k]||o.k,o.i,o.f||'',o.t||''];
+ if(t==='photos')return[lotById(o.lot)?.code||node(o.lot)?.name||'',(KLAB[o.k]||o.k)+(o.file?' · '+o.file:''),o.i,o.f||'',o.t||''];
 }catch(e){}return[]}
 function calOf(t,o){if(t==='tasks')return o.done||!o.date?[]:[{title:o.title,date:o.date,time:o.time||'',desc:'Việc cần làm – app Kho hàng'}];
  if(t!=='tx'||!live(o))return[];const l=lotById(o.lot);
@@ -531,8 +535,12 @@ function shrink(src,max,q){return new Promise(r=>{const im=new Image();im.onload
 async function addPhoto(lot,k,full){const pid='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);const thumb=await shrink(full,480,.78);
  IMGC['f:'+pid]=full;IMGC['t:'+pid]=thumb;await IDB.set('f:'+pid,full);await IDB.set('t:'+pid,thumb);
  const i=Math.max(-1,...PHOTOS.filter(p=>p.lot===lot.id&&p.k===k).map(p=>p.i))+1;PHOTOS.push({id:pid,lot:lot.id,k,i});queue({op:'up',pid})}
+async function addFile(nid,k,f){const u=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.onerror=()=>r(null);fr.readAsDataURL(f)});if(!u)return false;
+ const pid='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);if(!await IDB.set('f:'+pid,u))IMGC['f:'+pid]=u;
+ const i=Math.max(-1,...PHOTOS.filter(p=>p.lot===nid&&p.k===k).map(p=>p.i))+1;PHOTOS.push({id:pid,lot:nid,k,i,file:f.name,size:f.size});queue({op:'up',pid});return true}
 async function doUpload(op){const rec=PHOTOS.find(p=>p.id===op.pid);if(!rec||rec.f)return;
  const full=IMGC['f:'+rec.id]||await IDB.get('f:'+rec.id),thumb=IMGC['t:'+rec.id]||await IDB.get('t:'+rec.id);if(!full)return;
+ if(rec.file){const nd=node(rec.lot),r=await api('fileUp',{folder:nd?`Sơ đồ · ${nd.name} (${nd.id})`:'Chưa xếp',name:rec.file,mime:(full.match(/^data:([^;,]+)/)||[])[1]||'application/octet-stream',full:full.slice(full.indexOf(',')+1)});const now=PHOTOS.find(p=>p.id===op.pid);if(now){now.f=r.f;save()}return}
  const l=lotById(rec.lot),nd=l?null:node(rec.lot);const r=await api('photoUp',{folder:l?`Lô ${l.code} · ${sub(l).duan} (${l.id})`:nd?`Sơ đồ · ${nd.name} (${nd.id})`:'Chưa xếp',name:`${l?l.code:nd?nd.name:'lo'}-${KLAB[rec.k]||rec.k}-${rec.i+1}-${rec.id}`,full:full.split(',')[1],thumb:(thumb||full).split(',')[1]});
  const now=PHOTOS.find(p=>p.id===op.pid);if(!now)return;now.f=r.f;now.t=r.t;save()}
 const applyUI=()=>{document.documentElement.dataset.ui='a'};applyUI();
@@ -888,15 +896,32 @@ function render(){applyUI();applyTheme(true);
 }
 
 /* ================== SƠ ĐỒ DỰ ÁN ================== */
-function pjPhotos(nid){const ns=nid?path(nid).slice().reverse():[];return PKINDS.flatMap(([k,lab])=>ns.flatMap(n=>PHOTOS.filter(p=>p.lot===n.id&&p.k===k).sort((a,b)=>a.i-b.i).map(p=>({id:p.id,k,i:p.i,lab,from:n.id,fromName:n.name,src:IMGC['t:'+p.id]||phSvg('Đang tải ảnh…','PID:'+p.id+':t')}))))}
-const pjStrip=(nid,ph)=>`<div class="strip pj">${ph.map((p,i)=>`<figure><button type="button" data-pjv="${esc(nid)}:${i}" aria-label="Xem ${esc(p.lab)}"><img src="${p.src}" alt="${esc(p.lab)}"></button><figcaption>${esc(p.lab)}${p.from!==nid?' · '+esc(p.fromName):''}</figcaption></figure>`).join('')}</div>`;
-function pjHtml(nid){const ph=pjPhotos(nid);return`<section class="pjsec"><div class="row" style="justify-content:space-between"><b>Sơ đồ, bản đồ chung${ph.length?` (${ph.length})`:''}</b><button class="btn sm" data-pjadd="${esc(nid)}">${IC.plus}Thêm</button></div>${ph.length?pjStrip(nid,ph):'<p class="note" style="margin:0">Chưa có. Thêm một lần, mọi lô bên trong đều xem và gửi khách được.</p>'}</section>`}
+function pjPhotos(nid,all){const ns=nid?path(nid).slice().reverse():[];return PKINDS.flatMap(([k,lab])=>ns.flatMap(n=>PHOTOS.filter(p=>p.lot===n.id&&p.k===k&&(all||!p.file)).sort((a,b)=>a.i-b.i).map(p=>({id:p.id,k,i:p.i,lab,file:p.file,from:n.id,fromName:n.name,src:IMGC['t:'+p.id]||phSvg('Đang tải ảnh…','PID:'+p.id+':t')}))))}
+const extOf=n=>(String(n).match(/\.([a-z0-9]{1,5})$/i)?.[1]||'file').toUpperCase();
+const pjStrip=(nid,ph)=>`<div class="strip pj">${ph.map((p,i)=>`<figure>${p.file?`<button type="button" class="fcard" data-pjf="${esc(p.id)}" aria-label="Mở file ${esc(p.file)}"><b>${esc(extOf(p.file))}</b><span>${esc(p.file)}</span></button>`:`<button type="button" data-pjv="${esc(nid)}:${esc(p.id)}" aria-label="Xem ${esc(p.lab)}"><img src="${p.src}" alt="${esc(p.lab)}"></button>`}<figcaption>${esc(p.lab)}${p.from!==nid?' · '+esc(p.fromName):''}</figcaption></figure>`).join('')}</div>`;
+function pjHtml(nid){const ph=pjPhotos(nid,true);return`<section class="pjsec"><div class="row" style="justify-content:space-between"><b>Sơ đồ, bản đồ chung${ph.length?` (${ph.length})`:''}</b><button class="btn sm" data-pjadd="${esc(nid)}">${IC.plus}Thêm</button></div>${ph.length?pjStrip(nid,ph):'<p class="note" style="margin:0">Chưa có. Thêm ảnh hoặc file PDF, Excel, Word… một lần, mọi lô bên trong đều xem và gửi khách được.</p>'}</section>`}
 const pjRefresh=()=>{const b=$('#pjBox');if(b&&S.node)b.innerHTML=pjHtml(S.node)};
-function pjSheet(nid){const n=node(nid);if(!n)return;const body=()=>PKINDS.map(([k,t])=>{const c=PHOTOS.filter(p=>p.lot===nid&&p.k===k).length;return`<div class="upk"><div class="row"><b>${t}</b><span class="note">${c} ảnh</span><label class="btn sm filebtn">+ Chọn ảnh<input type="file" accept="image/*" multiple data-pjk="${k}" aria-label="Chọn ảnh ${t}"></label></div></div>`}).join('');
- openSheet('Sơ đồ · '+esc(n.name),`<p class="note" style="margin:0">Chọn ảnh là lưu luôn. Ảnh giữ nét để phóng to đọc số lô.</p><div id="pjk" style="display:grid;gap:10px">${body()}</div><button class="btn pri" data-close>Xong</button>`);
- $('#sheetIn').onchange=async e=>{const t=e.target,k=t.dataset.pjk;if(!k||!t.files.length)return;const fs=[...t.files];t.disabled=true;toast('Đang xử lý '+fs.length+' ảnh…');let c=0;
-  for(const f of fs){const[u]=await readFiles([f],3200,.88);if(u){await addPhoto({id:nid},k,u);c++}}
-  save();pjRefresh();if($('#pjk'))$('#pjk').innerHTML=body();toast(c===fs.length?'Đã thêm '+c+' ảnh vào '+KLAB[k]:`Thêm được ${c}/${fs.length} ảnh, ảnh còn lại không đọc được`)}}
+function pjSheet(nid){const n=node(nid);if(!n)return;const body=()=>PKINDS.map(([k,t])=>{const c=PHOTOS.filter(p=>p.lot===nid&&p.k===k).length;return`<div class="upk"><div class="row"><b>${t}</b><span class="note">${c||'chưa có'}</span><label class="btn sm filebtn">+ Ảnh hoặc file<input type="file" multiple data-pjk="${k}" aria-label="Chọn ảnh hoặc file cho ${t}"></label></div></div>`}).join('');
+ openSheet('Sơ đồ · '+esc(n.name),`<p class="note" style="margin:0">Chọn là lưu luôn, tối đa 25 MB mỗi file.</p><details class="note"><summary><b>Lấy file từ Zalo thế nào?</b></summary><p><b>iPhone:</b> mở file trong Zalo, bấm nút chia sẻ, chọn <b>Lưu vào Tệp</b>. Quay lại đây bấm <b>+ Ảnh hoặc file</b>, chọn <b>Chọn tệp</b>.</p><p><b>Mac:</b> bấm tải về trong Zalo, rồi chọn file đó ở đây.</p></details><div id="pjk" style="display:grid;gap:10px">${body()}</div><button class="btn pri" data-close>Xong</button>`);
+ $('#sheetIn').onchange=async e=>{const t=e.target,k=t.dataset.pjk;if(!k||!t.files.length)return;const fs=[...t.files];t.disabled=true;toast('Đang xử lý '+fs.length+' mục…');let c=0;
+  let big=0;for(const f of fs){const img=/^image\/(?!svg|vnd|x-)/.test(f.type)||/\.(jpe?g|png|heic|webp)$/i.test(f.name);const[u]=img?await readFiles([f],3200,.88):[];
+   if(u){await addPhoto({id:nid},k,u);c++}else if(f.size>25*1048576)big++;else if(f.size&&await addFile(nid,k,f))c++}
+  save();pjRefresh();if($('#pjk'))$('#pjk').innerHTML=body();toast(big?big+' file nặng quá 25 MB, chưa thêm được':c===fs.length?'Đã thêm '+c+' mục vào '+KLAB[k]:`Thêm được ${c}/${fs.length}, còn lại không đọc được`)}}
+/* Xem file: mở bằng Google Drive, hoặc gửi thẳng cho khách */
+function fileView(pid){const rec=PHOTOS.find(p=>p.id===pid);if(!rec)return;let fo=null,sure=false,nk=false;const el=document.createElement('div');el.className='zoomv';el.setAttribute('role','dialog');el.setAttribute('aria-label','Xem file');document.body.appendChild(el);
+ const mb=rec.size>=1048576?(rec.size/1048576).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round((rec.size||0)/1024))+' KB';
+ const draw=()=>{const now=PHOTOS.find(p=>p.id===pid)||rec;el.innerHTML=`<div class="zt"><b>${esc(KLAB[now.k])}</b><button type="button" data-z="x" aria-label="Đóng">×</button></div>
+ <div class="fbig"><b>${esc(extOf(rec.file))}</b><span>${esc(rec.file)}</span><small>${mb}</small>${now.f?`<a href="https://drive.google.com/file/d/${encodeURIComponent(now.f)}/view" target="_blank" rel="noopener">Mở xem</a>`:'<small>Đang tải lên Google Drive, xong sẽ có nút Mở xem.</small>'}<button type="button" data-z="s" ${fo?'':'disabled'}>${fo?'Gửi khách':'Đang chuẩn bị file…'}</button></div>
+ <div class="zk">${nk?PKINDS.map(([v,t])=>`<button type="button" data-zk="${v}" aria-pressed="${v===now.k}">${t}</button>`).join(''):''}</div><div class="zb"><button type="button" data-z="k">Đổi mục</button><button type="button" data-z="d">${sure?'Bấm lần nữa để xóa':'Xóa'}</button></div>`};
+ const close=()=>{el.remove();clearInterval(tm);removeEventListener('keydown',key,true)},key=e=>{if(e.key==='Escape'){e.stopImmediatePropagation();close()}};addEventListener('keydown',key,true);
+ let had=!!rec.f;const tm=setInterval(()=>{const n=PHOTOS.find(p=>p.id===pid);if(!had&&n?.f){had=true;draw()}},800);draw();
+ getImg(pid,'f').then(u=>{fo=toFile(u,rec.file);delete IMGC['f:'+pid];if(el.isConnected)draw()}).catch(()=>{const b=el.querySelector('[data-z=s]');if(b)b.textContent='Chưa tải được file'});
+ el.addEventListener('click',async e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;const a=b.dataset.z;
+  if(a==='x')close();else if(a==='k'){nk=!nk;draw()}
+  else if(b.dataset.zk){const r=PHOTOS.find(q=>q.id===pid),v=b.dataset.zk;if(r&&r.k!==v){r.i=Math.max(-1,...PHOTOS.filter(q=>q.lot===r.lot&&q.k===v).map(q=>q.i))+1;r.k=v;save();pjRefresh();toast('Đã chuyển sang '+KLAB[v])}nk=false;draw()}
+  else if(a==='d'){if(!sure){sure=true;draw();return}PHOTOS=PHOTOS.filter(q=>q.id!==pid);save();pjRefresh();toast('Đã xóa file');close()}
+  else if(a==='s'&&fo){try{if(navigator.canShare&&navigator.canShare({files:[fo]})){await navigator.share({files:[fo]});return}}catch(x){if(x.name==='AbortError')return}
+   const u=URL.createObjectURL(fo),l=document.createElement('a');l.href=u;l.download=rec.file;l.click();setTimeout(()=>URL.revokeObjectURL(u),60000);toast('Máy này không gửi thẳng được, file đã tải về máy')}})}
 /* Xem ảnh toàn màn hình: chụm hai ngón hoặc bấm + để phóng to */
 function zoomView(list,at,edit){let i=at,z=1,x=0,y=0,sure=false;const pts=new Map();const el=document.createElement('div');el.className='zoomv';el.setAttribute('role','dialog');el.setAttribute('aria-label','Xem ảnh');
  el.innerHTML=`<div class="zt"><b></b><button type="button" data-z="x" aria-label="Đóng">×</button></div><div class="zs"><img alt="" draggable="false"></div><div class="zk"></div><div class="zb"></div>`;document.body.appendChild(el);
@@ -910,7 +935,7 @@ function zoomView(list,at,edit){let i=at,z=1,x=0,y=0,sure=false;const pts=new Ma
  const go=d=>{i=(i+d+list.length)%list.length;show()};
  el.addEventListener('click',async e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;const a=b.dataset.z,p=list[i];
   if(a==='x')close();else if(a==='p')go(-1);else if(a==='n')go(1);else if(a==='+')zoom(z*1.6);else if(a==='-')zoom(z/1.6);
-  else if(a==='s'){const r=await shareFiles([IMGC['f:'+p.id]||p.src],'','so-do');if(r!=='ok'&&r!=='cancel')toast('Máy này không mở được bảng chia sẻ')}
+  else if(a==='s'){if(!IMGC['f:'+p.id]){toast('Ảnh nét đang tải, anh bấm lại sau vài giây');return}const r=await shareFiles([IMGC['f:'+p.id]],'','so-do');if(r!=='ok'&&r!=='cancel')toast('Máy này không mở được bảng chia sẻ')}
   else if(a==='k'){const k=el.querySelector('.zk');k.innerHTML=k.innerHTML?'':PKINDS.map(([v,t])=>`<button type="button" data-zk="${v}" aria-pressed="${v===p.k}">${t}</button>`).join('')}
   else if(b.dataset.zk){const rec=PHOTOS.find(q=>q.id===p.id),v=b.dataset.zk;if(rec&&rec.k!==v){rec.i=Math.max(-1,...PHOTOS.filter(q=>q.lot===rec.lot&&q.k===v).map(q=>q.i))+1;rec.k=v;save();p.k=v;p.lab=KLAB[v];pjRefresh();toast('Đã chuyển sang '+KLAB[v])}show()}
   else if(a==='d'){if(!sure){sure=true;b.textContent='Bấm lần nữa để xóa';return}PHOTOS=PHOTOS.filter(q=>q.id!==p.id);save();pjRefresh();toast('Đã xóa ảnh');list.splice(i,1);if(!list.length)return close();i=Math.min(i,list.length-1);show()}});
@@ -920,7 +945,8 @@ function zoomView(list,at,edit){let i=at,z=1,x=0,y=0,sure=false;const pts=new Ma
  const up=e=>{pts.delete(e.pointerId);pd=0};st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up);
  st.addEventListener('wheel',e=>{e.preventDefault();zoom(z*Math.exp(-e.deltaY*.002),...C(e))},{passive:false});im.onload=put;show()}
 document.addEventListener('click',e=>{const a=e.target.closest('[data-pjadd]'),v=e.target.closest('[data-pjv]'),g=e.target.closest('#gal img');
- if(a)pjSheet(a.dataset.pjadd);else if(v){const[n,i]=v.dataset.pjv.split(':');zoomView(pjPhotos(n),+i,true)}
+ if(a)pjSheet(a.dataset.pjadd);else if(v){const[n,i]=v.dataset.pjv.split(':'),l=pjPhotos(n);zoomView(l,Math.max(0,l.findIndex(p=>p.id===i)),true)}
+ else if(e.target.closest('[data-pjf]'))fileView(e.target.closest('[data-pjf]').dataset.pjf)
  else if(g&&g.dataset.pid){const l=[...document.querySelectorAll('#gal img')];zoomView(l.map(m=>({id:m.dataset.pid,lab:m.alt,src:m.src})),l.indexOf(g),false)}});
 
 /* ================== SHEET ================== */
@@ -945,7 +971,7 @@ function openLot(id){const l=lotById(id);if(!l)return;const s=sub(l),ph=photosOf
  <div class="ptabs">${KINDS.map(([k,t])=>{const n=ph.filter(p=>p.k===k).length;return`<button class="chip" data-jump="${k}" ${n?'':'disabled'}>${t} (${n})</button>`}).join('')}</div>
  <div class="gal" id="gal">${ph.map(p=>`<img src="${p.src}" alt="${esc(p.lab)}" data-k="${p.k}" data-pid="${p.id}">`).join('')}</div>
  ${ph.some(p=>p.k==='so')?`<div class="row">${ph.filter(p=>p.k==='so').map(p=>`<button class="btn sm" data-mask="${esc(l.id)}:${p.i}">Chỉnh vùng che sổ ${p.i+1} (${masksOf(l,'so',p.i).length} vùng)</button>`).join('')}</div>`:''}
- ${pjPhotos(l.node).length?`<div><div class="sec" style="margin-top:0">Sơ đồ, bản đồ chung của dự án</div>${pjStrip(l.node,pjPhotos(l.node))}</div>`:''}
+ ${pjPhotos(l.node,true).length?`<div><div class="sec" style="margin-top:0">Sơ đồ, bản đồ chung của dự án</div>${pjStrip(l.node,pjPhotos(l.node,true))}</div>`:''}
  <div class="row" style="justify-content:space-between"><div><div class="price">${gia(l.gia)}<small>${giaM2(l.gia,l.dt)}</small></div><div class="where">${esc(s.full)}</div></div><a class="btn" href="https://maps.google.com/?q=${l.lat},${l.lng}" target="_blank" rel="noopener">Mở Google Maps</a></div>
  <div class="stsel" role="group" aria-label="Trạng thái">${ST.map((t,i)=>`<button class="${l.status===i?'s'+i:''}" data-setst="${i}" aria-pressed="${l.status===i}">${t}</button>`).join('')}</div>
  ${l.status===2?`<button class="btn" data-relist="${esc(l.id)}">Nhận bán lại cho chủ mới (${esc(l.priv.chu)})</button>`:''}
@@ -1139,7 +1165,7 @@ function nodeForm(nid,parent,after){const n=nid?node(nid):null;const par0=n?n.pa
  <label class="f">Loại<select id="nKind">${NODE_KINDS.map(k=>`<option ${k===dk?'selected':''}>${k}</option>`).join('')}</select></label>
  <label class="f">Nằm trong<select id="nPar"><option value="">Kho hàng (ngoài cùng)</option>${pars.map(x=>`<option value="${esc(x.id)}" ${par0===x.id?'selected':''}>${esc(path(x.id).map(y=>y.name).join(' › '))}</option>`).join('')}</select></label>
  <button class="btn pri" type="submit">${n?'Lưu tên mới':'Tạo thư mục'}</button>${n?`<button type="button" class="btn del" id="nDel" ${used?'disabled':''}>${used?'Không xóa được: còn '+used+' lô/thư mục bên trong':'Xóa thư mục này'}</button>`:''}</form>`,
- e=>{const t=e.target.closest('button');if(t?.id==='nDel'){if(!t.dataset.sure){t.dataset.sure=1;const np=PHOTOS.filter(p=>p.lot===n.id).length;t.textContent='Bấm lần nữa để xóa'+(np?' cả '+np+' ảnh sơ đồ':'');return}NODES=NODES.filter(x=>x.id!==n.id);PHOTOS=PHOTOS.filter(p=>p.lot!==n.id);if(S.node===n.id)S.node=n.parent;save();closeSheet();render();toast('Đã xóa thư mục')}});
+ e=>{const t=e.target.closest('button');if(t?.id==='nDel'){if(!t.dataset.sure){t.dataset.sure=1;const np=PHOTOS.filter(p=>p.lot===n.id).length;t.textContent='Bấm lần nữa để xóa'+(np?' cả '+np+' sơ đồ, file':'');return}NODES=NODES.filter(x=>x.id!==n.id);PHOTOS=PHOTOS.filter(p=>p.lot!==n.id);if(S.node===n.id)S.node=n.parent;save();closeSheet();render();toast('Đã xóa thư mục')}});
  setTimeout(()=>{const i=$('#nName');if(i){i.focus();if(n)i.select()}},50);
  $('#nf').onsubmit=e=>{e.preventDefault();const name=$('#nName').value.trim();if(!name)return;const o={name,old:$('#nOld').value.trim(),kind:$('#nKind').value,parent:$('#nPar').value||null};
   if(n)Object.assign(n,o);else NODES.push(Object.assign({id:'n'+Date.now()},o));
