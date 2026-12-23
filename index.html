@@ -397,9 +397,11 @@ header.top .brand b{color:#D4B86A;letter-spacing:.2px}
 .knav .btn{gap:4px}
 .lhrow{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 44px;gap:6px;align-items:center}
 .lhrow select,.lhrow input{min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 10px;background:var(--card);font-size:16px}
-.lhs{display:grid;gap:6px}
+.lhs{display:grid;gap:6px}.lhm{grid-column:1/-1}.lhm:empty{display:none}.lhm a,.lapp{display:inline-flex;align-items:center;min-height:36px;padding:0 4px;color:var(--ink);font-weight:600;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+a.lh{color:inherit;text-decoration:none;min-height:56px}a.lh:active{opacity:.7}.lh .lt{flex:1;min-width:0}.lh .lt b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.lh .btn{flex:none;font-size:13px;color:var(--ink)}
+.mapo iframe{width:100%;height:320px;border:0;border-radius:14px;display:block;background:var(--panel)}.mapb{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.mapb .seg{grid-column:1/-1}
 .lh{display:flex;align-items:center;gap:10px;background:var(--panel);border-radius:12px;padding:8px 12px}
-.lh div{flex:1}.lh span{display:block;font-size:13px;color:var(--mute)}.lh b{font-size:15px;word-break:break-all}
+.lh .lt span{display:block;font-size:13px;color:var(--mute)}.lh b{font-size:15px;overflow-wrap:anywhere}
 .menu{display:grid;gap:8px}.menu .btn{justify-content:flex-start;min-height:52px;font-size:16px}
 .guide{display:grid;gap:12px}.guide section{background:var(--panel);border-radius:14px;padding:12px 14px}.guide h3{font-size:16px;margin-bottom:6px}.guide p{margin:4px 0}.guide code{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-family:inherit;font-weight:600}
 </style>
@@ -501,7 +503,7 @@ const CFG0={ui:'a',showOld:true,perDay:12,perXa:3,skip:3,hot:true,copyChan:'nhom
 
 let NODES=LS.get('nodes',[]),LOTS=LS.get('lots',[]),TX=LS.get('tx',[]),TASKS=LS.get('tasks',[]),PHOTOS=LS.get('photos',[]);
 const S={view:'kho',node:null,status:'all',tag:'',area:'',proj:'',price:'',loai:'',sort:LS.get('sort','nhom'),chan:'nhom',q:'',gdTab:'lich',tch:'gia',sel:null,mon:TODAY.slice(0,7),
- posted:[],big:LS.get('big',false),sigs:LS.get('sigs',{}),capSeed:LS.get('capSeed',{}),fbpick:LS.get('fbpick',{}),
+ posted:[],big:LS.get('big',false),sigs:LS.get('sigs',{}),capSeed:LS.get('capSeed',{}),fbpick:LS.get('fbpick',{}),mapK:LS.get('mapK','k'),
  cfg:Object.assign({},CFG0,LS.get('cfg',{})),tpl:LS.get('tpl2',{})};
 /* Cài đặt lưu từ bản cũ chưa có mục quy hoạch: bật cho phần chia sẻ khách một lần */
 const fixCfg=()=>{if(!S.cfg.coQh){if(!S.cfg.custKinds.includes('quyhoach'))S.cfg.custKinds=[...S.cfg.custKinds,'quyhoach'];S.cfg.coQh=1}};fixCfg();
@@ -1093,12 +1095,12 @@ function openLot(id){const l=lotById(id);if(!l)return;const s=sub(l),ph=photosOf
  const txs=TX.filter(t=>t.lot===l.id).sort((a,b)=>ccDate(b).localeCompare(ccDate(a)));
  const drawP=()=>`<div class="priv"><h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>Thông tin riêng và giao dịch<button class="btn sm" data-tp style="margin-left:auto">${showPriv?'Ẩn':'Hiện'}</button></h3>
   <div class="${showPriv?'':'hide'}" style="display:grid;gap:12px;margin-top:10px"><div class="grid2">${[['Giá chủ',gia(l.priv.giachu)],['Chênh lệch',gia(l.gia-l.priv.giachu)],['Chủ đất hiện tại',l.priv.chu],['Hoa hồng',l.priv.hh],['Nguồn hàng',l.nguonHang],['Ngày nhận hàng',vnDate(l.priv.ngay)]].map(([a,b])=>`<div class="kv"><span>${a}</span><b>${esc(b||'—')}</b></div>`).join('')}<div class="kv" style="grid-column:1/-1"><span>Ghi chú</span><b>${esc(l.priv.note||'—')}</b></div></div>
-  <div><b>Liên hệ chủ đất</b><div class="lhs" style="margin-top:6px">${(l.priv.lienhe||[]).map(c=>{const a=lhLink(c);return`<div class="lh"><div><span>${esc(c.k)}</span><b>${esc(c.v)}</b></div>${a?`<a class="btn sm" href="${esc(a[0])}" target="_blank" rel="noopener">${a[1]}</a>`:''}</div>`}).join('')||'<p class="note">Chưa có liên hệ.</p>'}</div></div>
+  <div><b>Liên hệ chủ đất</b><div class="lhs" style="margin-top:6px">${(l.priv.lienhe||[]).map(lhO).join('')||'<p class="note">Chưa có liên hệ.</p>'}</div></div>
   <div><div class="row" style="justify-content:space-between"><b>Lịch sử giao dịch của lô</b><button class="btn sm" data-adddeal="${esc(l.id)}">+ Ghi giao dịch</button></div>
   ${txs.length?`<ul class="tline" style="margin-top:8px">${txs.map(t=>`<li><b>${vnDate(ccDate(t))} · ${gia(t.gia)} · ${DSTAT[t.status]}</b><span>${esc(t.ban)} → ${esc(t.mua)} ${t.muaSdt?'('+esc(t.muaSdt)+')':''}</span> <button class="btn sm" data-deal="${esc(t.id)}">Mở</button></li>`).join('')}</ul>`:'<p class="note">Lô này chưa có giao dịch nào.</p>'}</div></div></div>`;
  openSheet(`Lô ${esc(l.code)} · ${esc(s.duan)}`,`
  <div class="bigacts"><button class="btn pri" data-copy="${esc(l.id)}">${IC.copy}Copy</button><button class="btn sea" data-share="${esc(l.id)}">${IC.share}Chia sẻ</button><button class="btn" data-editlot="${esc(l.id)}">${IC.edit}Sửa lô</button></div>
- <div class="row" style="justify-content:space-between"><div><div class="price">${gia(l.gia)}<small>${giaM2(l.gia,l.dt)}</small></div><div class="where">${esc(s.full)}</div></div>${mapUrl(l)?`<a class="btn" href="${esc(mapUrl(l))}" target="_blank" rel="noopener">Mở Google Maps</a>`:'<span class="note">Chưa có vị trí</span>'}</div>
+ <div class="row" style="justify-content:space-between"><div><div class="price">${gia(l.gia)}<small>${giaM2(l.gia,l.dt)}</small></div><div class="where">${esc(s.full)}</div></div>${l.lat!=null?`<button type="button" class="btn" data-xmap aria-expanded="false">Xem bản đồ</button>`:mapUrl(l)?`<a class="btn" href="${esc(mapUrl(l))}" target="_blank" rel="noopener">Mở Google Maps</a>`:`<button type="button" class="btn" data-editlot="${esc(l.id)}" data-toi="fLoc">Thêm vị trí</button>`}</div><div id="lotMap" hidden></div>
  <div class="facts"><span>${num(l.mt)}x${num(l.dai)}m · ${l.dt}m²</span><span>${l.huong?'Hướng <b>'+l.huong+'</b>':'<b style="color:var(--red)">Chưa có hướng</b>'}</span>${l.duong?`<span>Đường ${num(l.duong)}m</span>`:''}<span>${esc(l.phaply)}</span></div>
  ${ph.some(p=>p.k==='so')?`<button class="btn sm" data-huong="${esc(l.id)}" style="justify-self:start">${l.huong?'Xem lại hướng theo ảnh sổ':'Lấy hướng từ ảnh sổ'}</button>`:''}
  <div id="gal" data-lot="${esc(l.id)}">${drawG()}</div>
@@ -1112,7 +1114,10 @@ function openLot(id){const l=lotById(id);if(!l)return;const s=sub(l),ph=photosOf
  <div id="privBox">${drawP()}</div>
  <div><div class="sec" style="margin-top:0">Lịch sử đăng</div>${l.posts.length?`<ul class="hist">${l.posts.map(d=>`<li>${vnDate(d)}</li>`).join('')}</ul>`:'<p class="note">Chưa đăng lần nào.</p>'}</div>`,
  e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
-  if(d.tp!=null){showPriv=!showPriv;$('#privBox').innerHTML=drawP()}
+  if(d.xmap!=null){const el=$('#lotMap'),mo=el.hidden;el.hidden=!mo;el.innerHTML=mo?mapO([l.lat,l.lng]):'';t.textContent=mo?'Ẩn bản đồ':'Xem bản đồ';t.setAttribute('aria-expanded',mo)}
+  else if(d.mk)doiMap(d.mk,[l.lat,l.lng],$('#lotMap'));
+  else if(d.chep!=null)copyText(d.chep).then(()=>toast('Đã chép'));
+  else if(d.tp!=null){showPriv=!showPriv;$('#privBox').innerHTML=drawP()}
   else if(d.huong)huongSheet(d.huong);
   else if(d.gan){const g=new Set(l.gx||[]);g.has(d.gan)?g.delete(d.gan):g.add(d.gan);l.gx=[...g];save();$('#ganBox').innerHTML=ganHtml(l)}
   else if(d.gk!=null){gk=d.gk;$('#gal').innerHTML=drawG()}
@@ -1126,12 +1131,29 @@ function openLot(id){const l=lotById(id);if(!l)return;const s=sub(l),ph=photosOf
    else{l.status=v;l.updated=TODAY;save();openLot(l.id);render();toast('Đã chuyển: '+ST[v])}}
   else if(d.relist){l.status=0;l.updated=TODAY;l.priv.ngay=TODAY;save();lotForm(l.id);toast('Anh cập nhật giá chào mới cho chủ mới')}
   else if(d.mask){const [lid,i]=d.mask.split(':');maskEditor(lid,+i)}
-  else if(d.copy)copySheet(d.copy);else if(d.share)shareSheet([d.share]);else if(d.editlot)lotForm(d.editlot);else if(d.adddeal)dealForm({lot:d.adddeal});else if(d.deal)dealForm({id:d.deal})});if(!GEO)loadGeo().then(()=>{const b=$('#ganBox');if(b&&$('#gal')?.dataset.lot===id)b.innerHTML=ganHtml(lotById(id)||l)})}
+  else if(d.copy)copySheet(d.copy);else if(d.share)shareSheet([d.share]);else if(d.editlot){lotForm(d.editlot);if(d.toi)setTimeout(()=>{const f=$('#'+d.toi);f?.scrollIntoView({block:'center'});f?.focus()},60)}else if(d.adddeal)dealForm({lot:d.adddeal});else if(d.deal)dealForm({id:d.deal})});if(!GEO)loadGeo().then(()=>{const b=$('#ganBox');if(b&&$('#gal')?.dataset.lot===id)b.innerHTML=ganHtml(lotById(id)||l)})}
 
+/* Nhận mọi cách ghi: link đầy đủ, link thiếu https, tên kèm link, tên tài khoản, số điện thoại. Trả về [địa chỉ, chữ trên nút] */
 function lhLink(c){const v=String(c.v||'').trim(),d=v.replace(/[^\d+]/g,'');if(!v)return null;
- if(/^https?:\/\//i.test(v))return[v,c.k==='Zalo'?'Mở Zalo':c.k==='TikTok'?'Mở TikTok':c.k==='Facebook'?'Mở Facebook':'Mở link'];
+ const m=v.match(/https?:\/\/[^\s<>"]+/i)||v.match(/(?:[a-z0-9-]+\.)*(?:facebook\.com|fb\.com|fb\.watch|m\.me|messenger\.com|zalo\.me|tiktok\.com|chotot\.com|batdongsan\.com\.vn)(?:\/[^\s<>"]*)?/i);
+ if(m){const u=/^http/i.test(m[0])?m[0]:'https://'+m[0],h=u.toLowerCase().split('/')[2]||'';return[u,/facebook|fb\./.test(h)?'Mở Facebook':/zalo/.test(h)?'Mở Zalo':/tiktok/.test(h)?'Mở TikTok':/m\.me|messenger/.test(h)?'Mở Messenger':'Mở link']}
+ const ten=/^[a-z0-9._]{5,}$/i.test(v)&&/[a-z]/i.test(v);
  if(c.k==='Điện thoại'&&d.length>=8)return['tel:'+d,'Gọi'];if(c.k==='Zalo'&&d.length>=8)return['https://zalo.me/'+d.replace(/^\+84/,'0'),'Mở Zalo'];
- if(c.k==='TikTok')return['https://www.tiktok.com/@'+v.replace(/^@/,''),'Mở TikTok'];return null}
+ if(c.k==='TikTok')return['https://www.tiktok.com/@'+encodeURIComponent(v.replace(/^@/,'')),'Mở TikTok'];
+ if(c.k==='Messenger'&&ten)return['https://m.me/'+v,'Mở Messenger'];
+ if(c.k==='Facebook'||c.k==='Messenger')return ten?['https://www.facebook.com/'+v,'Mở Facebook']:['https://www.facebook.com/search/top?q='+encodeURIComponent(v),'Tìm Facebook'];
+ return null}
+const laIOS=/iPhone|iPad|iPod/.test(navigator.userAgent);
+/* Cả ô bấm được. iPhone có thêm nút mở thẳng app Facebook */
+const lhMo=c=>{const a=lhLink(c);return a?`<a href="${esc(a[0])}" ${a[0].startsWith('tel:')?'':'target="_blank" rel="noopener"'}>${a[1]} ›</a>`:''};
+function lhO(c){const a=lhLink(c),v=String(c.v||''),gon=v.replace(/https?:\/\/(www\.|m\.)?/i,'').replace(/[?&](mibextid|_rdr|__tn__|sfnsn).*$/,''),fb=a&&laIOS&&/^https:\/\/([a-z0-9-]+\.)*(facebook|fb)\.com\//i.test(a[0]),
+ t=`<span class="lt"><span>${esc(c.k)}</span><b>${esc(gon)}</b></span>`;
+ if(!a)return`<div class="lh">${t}<button type="button" class="btn sm" data-chep="${esc(v)}">Chép</button></div>`;
+ return`<div class="lhw"><a class="lh" href="${esc(a[0])}" ${a[0].startsWith('tel:')?'':'target="_blank" rel="noopener"'}>${t}<span class="btn sm">${a[1]}</span></a>${fb?`<a class="lapp" href="fb://facewebmodal/f?href=${encodeURIComponent(a[0])}">Mở bằng app Facebook ›</a>`:''}</div>`}
+/* ---- Bản đồ hiện ngay trong app ---- */
+function mapO(ll,z=17){const q=ll.join(',');return`<div class="mapo"><iframe title="Bản đồ vị trí lô" loading="lazy" allowfullscreen referrerpolicy="no-referrer" src="https://maps.google.com/maps?q=${q}&z=${z}&t=${S.mapK}&hl=vi&output=embed"></iframe>
+ <div class="mapb">${seg2('mk',[['k','Vệ tinh'],['m','Bản đồ']],S.mapK)}<a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${q}" target="_blank" rel="noopener">Chỉ đường</a><a class="btn" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">Mở Google Maps</a></div></div>`}
+function doiMap(k,ll,el){S.mapK=k;LS.set('mapK',k);el.innerHTML=mapO(ll)}
 /* ---- Vẽ vùng che sổ ---- */
 async function maskEditor(lid,i){const l=lotById(lid);const p=photosOf(l,['so'])[i];if(!p)return;let rects=masksOf(l,'so',i).map(r=>r.slice());const im=await loadImg(await fullOf(p));
  openSheet(`Che thông tin sổ · Lô ${esc(l.code)}`,`<p class="note" style="margin:0;font-size:15px">Kéo ngón tay để quét ô cần che: tên chủ, số căn cước, mã QR, số vào sổ. Che một lần, sau này gửi khách app tự che.</p>
@@ -1291,7 +1313,7 @@ const mapTried=new Set();setTimeout(()=>bosungMap(),8000);
 async function bosungMap(){for(const l of LOTS.filter(l=>l.map&&l.lat==null)){const k=l.id+l.map;if(mapTried.has(k))continue;mapTried.add(k);let ll=null;const link=l.map;try{ll=await doMap(link)}catch(e){continue}
   const x=lotById(l.id);if(ll&&x&&x.lat==null&&x.map===link){x.lat=ll[0];x.lng=ll[1];save();toast('Đã nhận vị trí lô '+x.code)}}}
 function lotForm(id,preNode){const l=id?lotById(id):null;pend={};const gone=new Set(),mv={};
- const lhRow=c=>`<div class="lhrow"><select data-lhk aria-label="Kênh liên hệ">${LH.map(k=>`<option ${c.k===k?'selected':''}>${k}</option>`).join('')}</select><input data-lhv value="${esc(c.v||'')}" placeholder="Số điện thoại hoặc dán link" aria-label="Số hoặc link"><button type="button" class="btn sm del" data-lhdel aria-label="Xóa liên hệ này">×</button></div>`;
+ const lhRow=c=>`<div class="lhrow"><select data-lhk aria-label="Kênh liên hệ">${LH.map(k=>`<option ${c.k===k?'selected':''}>${k}</option>`).join('')}</select><input data-lhv value="${esc(c.v||'')}" placeholder="Số điện thoại hoặc dán link" aria-label="Số hoặc link"><button type="button" class="btn sm del" data-lhdel aria-label="Xóa liên hệ này">×</button><div class="lhm">${lhMo(c)}</div></div>`;
  const opts=NODES.map(n=>`<option value="${esc(n.id)}" ${(l?l.node:(preNode||S.node))===n.id?'selected':''}>${esc(path(n.id).map(x=>x.name).join(' › '))}</option>`).join('');
  const up=k=>{const have=l?photosOf(l).filter(p=>(mv[p.id]||p.k)===k):[];const n=have.filter(p=>!gone.has(p.id)).length+(pend[k]||[]).length;return`<div class="upk" data-box="${k}"><div class="row"><b>${KLAB[k]}</b><span class="note">${n} ảnh</span><label class="btn sm filebtn">+ Chọn ảnh<input type="file" accept="image/*" multiple data-upk="${k}" aria-label="Chọn ${KLAB[k]}"></label></div>${have.length||pend[k]?.length?`<div class="thumbs">${have.map(p=>`<span class="tw ${gone.has(p.id)?'gone':''}"><img src="${p.src}" alt=""><button type="button" data-phdel="${p.id}" data-k="${k}" aria-label="${gone.has(p.id)?'Giữ lại ảnh':'Xóa ảnh'}">${gone.has(p.id)?'↺':'×'}</button><select data-mv="${p.id}" aria-label="Chuyển ảnh sang loại khác">${KINDS.map(([x,t])=>`<option value="${x}" ${x===k?'selected':''}>${t.replace('Ảnh ','')}</option>`).join('')}</select></span>`).join('')}${(pend[k]||[]).map(u=>`<img src="${u}" alt="">`).join('')}</div>`:''}${k==='so'?'<div class="note">Sau khi lưu, vào trang lô bấm “Chỉnh vùng che sổ” để che tên, căn cước, mã QR.</div>':''}</div>`};
  openSheet(l?`Sửa lô ${esc(l.code)}`:'Thêm lô mới',`<form id="lotForm" style="display:grid;gap:16px">
@@ -1307,19 +1329,22 @@ function lotForm(id,preNode){const l=id?lotById(id):null;pend={};const gone=new 
   <label class="f">Từ khóa chính (để trống app tự đặt)<input id="fKw" value="${esc(l?.kw||'')}" placeholder="bán đất Bảo Ninh Đồng Hới"></label></fieldset>
  <fieldset><legend>3. Ảnh</legend><div class="batch" id="batchBox"><label class="btn pri filebtn">+ Thêm ảnh hàng loạt (app tự phân loại)<input type="file" accept="image/*" multiple id="batchIn" aria-label="Chọn nhiều ảnh một lần"></label><p class="note" style="margin:0">Chọn hết ảnh của lô một lần. App chia nhóm theo công thức của anh, bỏ ảnh trùng, ảnh mờ. Anh xem lại rồi bấm “Xếp vào lô”.</p><div id="batchRes"></div></div><div class="upl">${KINDS.map(([k])=>up(k)).join('')}</div><p class="note" style="margin:0">Chỉ lưu ảnh, không lưu video. Ảnh lưu vào Google Drive của anh (riêng tư). Bấm × để xóa ảnh.</p></fieldset>
  <fieldset><legend>4. Vị trí</legend><label class="f">Dán link Google Maps hoặc tọa độ<input id="fLoc" value="${l?.lat!=null?esc(l.lat+', '+l.lng):esc(l?.map||'')}" placeholder="Link Google Maps hoặc 17.48, 106.62"></label>
-  <div class="row"><button type="button" class="btn sm" id="here">Lấy vị trí tôi đang đứng</button><a class="btn sm" id="locTest" href="https://maps.google.com" target="_blank" rel="noopener">Kiểm tra trên bản đồ</a></div><p class="note" id="locNote" style="margin:0">Đứng tại lô bấm “Lấy vị trí tôi đang đứng” là có ghim chính xác.</p></fieldset>
+  <div class="row"><button type="button" class="btn sm" id="here">Lấy vị trí tôi đang đứng</button><a class="btn sm" id="locTest" href="https://maps.google.com" target="_blank" rel="noopener">Kiểm tra trên bản đồ</a></div><div id="locMap" hidden></div><p class="note" id="locNote" style="margin:0">Đứng tại lô bấm “Lấy vị trí tôi đang đứng” là có ghim chính xác.</p></fieldset>
  <fieldset class="priv"><legend>5. Thông tin riêng (không bao giờ vào caption)</legend><div class="grid2"><label class="f">Nguồn hàng<select id="fNguon">${NGUON_HANG.map(n=>`<option ${l?.nguonHang===n?'selected':''}>${n}</option>`).join('')}</select></label><label class="f">Giá chủ (triệu)<input id="fGc" class="money" inputmode="decimal" autocomplete="off" value="${fmtN(l?.priv.giachu)}"></label><label class="f">Tên chủ đất<input id="fChu" value="${esc(l?.priv.chu||'')}"></label><label class="f">Hoa hồng thỏa thuận<input id="fHh" value="${esc(l?.priv.hh||'')}" placeholder="1%, 30 triệu, ăn chênh…"></label></div><div><div style="font-size:14px;font-weight:600;margin-bottom:6px">Liên hệ chủ đất (chủ gửi qua kênh nào thì thêm kênh đó)</div><div class="lhs" id="lhList">${(l?.priv.lienhe?.length?l.priv.lienhe:[{k:'Điện thoại',v:''}]).map(lhRow).join('')}</div>
   <button type="button" class="btn sm" data-lhadd style="margin-top:6px">+ Thêm liên hệ (Zalo, Facebook, TikTok…)</button><p class="note" style="margin:4px 0 0">Facebook, TikTok: mở trang của chủ, bấm Chia sẻ › Sao chép liên kết rồi dán vào đây.</p></div>
   <label class="f">Ghi chú riêng<textarea id="fNote">${esc(l?.priv.note||'')}</textarea></label></fieldset>
  <button class="btn pri" type="submit" style="min-height:52px">${l?'Lưu thay đổi':'Lưu lô'}</button>${l?`<button type="button" class="btn del" id="delLot">Xóa lô này</button>`:''}</form>`,
- e=>{const t=e.target.closest('button');if(!t)return;if(batchClick(t))return;
+ e=>{const t=e.target.closest('button,#locTest');if(!t)return;if(batchClick(t))return;
+  if(t.id==='locTest'){const ll=parseLatLng($('#fLoc').value);if(ll){e.preventDefault();const el=$('#locMap');el.hidden=!el.hidden;el.innerHTML=el.hidden?'':mapO(ll);el.dataset.ll=ll.join(',')}return}
+  if(t.dataset.mk){doiMap(t.dataset.mk,$('#locMap').dataset.ll.split(','),$('#locMap'));return}
   if(t.id==='here'){if(!navigator.geolocation){$('#locNote').textContent='Máy không hỗ trợ lấy vị trí.';return}$('#locNote').textContent='Đang lấy vị trí…';navigator.geolocation.getCurrentPosition(p=>{$('#fLoc').value=p.coords.latitude.toFixed(6)+', '+p.coords.longitude.toFixed(6);$('#fLoc').oninput();$('#locNote').textContent='Đã lấy vị trí, sai số khoảng '+Math.round(p.coords.accuracy)+'m.'},()=>{$('#locNote').textContent='Chưa lấy được vị trí. Anh cho phép Safari dùng vị trí (Cài đặt › Quyền riêng tư › Dịch vụ định vị) rồi thử lại.'},{enableHighAccuracy:true,timeout:10000})}
   else if(t.dataset.nadd2!=null){nodeForm(null,$('#fNode').value,()=>lotForm(id))}
   else if(t.dataset.lhadd!=null){$('#lhList').insertAdjacentHTML('beforeend',lhRow({k:'Zalo',v:''}));$('#lhList').lastElementChild.querySelector('input').focus()}
   else if(t.dataset.lhdel!=null){t.closest('.lhrow').remove()}
   else if(t.dataset.phdel){const pid=t.dataset.phdel;gone.has(pid)?gone.delete(pid):gone.add(pid);const box=document.querySelector(`[data-box="${t.dataset.k}"]`);if(box)box.outerHTML=up(t.dataset.k)}
   else if(t.id==='delLot'){if(t.dataset.sure){LOTS=LOTS.filter(x=>x.id!==l.id);TX=TX.filter(x=>x.lot!==l.id);PHOTOS=PHOTOS.filter(x=>x.lot!==l.id);save();closeSheet();render();toast('Đã xóa lô')}else{t.dataset.sure=1;t.textContent='Bấm lần nữa để xóa hẳn lô '+l.code}}});
- $('#fLoc').oninput=()=>{const ll=parseLatLng($('#fLoc').value);$('#locTest').href=ll?`https://maps.google.com/?q=${ll[0]},${ll[1]}`:tachLink($('#fLoc').value)||'https://maps.google.com';
+ $('#lhList').oninput=$('#lhList').onchange=e=>{const r=e.target.closest('.lhrow');if(r)r.querySelector('.lhm').innerHTML=lhMo({k:r.querySelector('select').value,v:r.querySelector('input').value})};
+ $('#fLoc').oninput=()=>{const ll=parseLatLng($('#fLoc').value);{const m=$('#locMap');if(!m.hidden){if(ll){if(m.dataset.ll!==ll.join(',')){m.dataset.ll=ll.join(',');m.innerHTML=mapO(ll)}}else{m.hidden=true;m.innerHTML=''}}}$('#locTest').href=ll?`https://maps.google.com/?q=${ll[0]},${ll[1]}`:tachLink($('#fLoc').value)||'https://maps.google.com';
   const v=$('#fLoc').value.trim(),nt=$('#locNote');if(ll)loadGeo().then(()=>{if(!$('#locNote'))return;const a=geoAll(...ll).slice(0,4);nt.innerHTML='<b style="color:var(--ok)">Đã nhận vị trí.</b> '+(a.length?'Gần: '+a.map(x=>esc(x.t)+' '+xa(x.d).replace('khoảng ','')).join(', ')+'.':'')});
   else if(v){const link=tachLink(v),luu='<b style="color:var(--ok)">Đã nhận link, bấm Lưu là được.</b> ',tim=link.includes('/maps/search/?api=1');nt.innerHTML=luu+(tim?'Em sẽ lưu thành link tìm “'+esc(v)+'” trên Google Maps.':'Đang đọc tọa độ…');
    clearTimeout(locT);if(!tim)locT=setTimeout(async()=>{let r=null;try{r=await doMap(link)}catch(e){}const f=$('#fLoc');if(!f||f.value.trim()!==v)return;if(r){f.value=r.join(', ');f.oninput()}
