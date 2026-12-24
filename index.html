@@ -343,7 +343,7 @@ html.thx,html.thx *{transition:background-color .9s ease,color .9s ease,border-c
 .stp input[type=date]{min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 8px;background:var(--card);font-size:16px}
 .stp.hidden{display:none}#df .grid2{align-items:start}
 .kqs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.kqs button{min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-weight:600;font-size:15px}.kqs button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
-#df:not([data-kq=coc]) .o-coc,#df:not([data-kq=huy]) .o-huy,#df[data-kq=ls] .dmore{display:none}
+#df:not([data-kq=coc]) .o-coc,#df:not([data-kq=huy]) .o-huy,#df[data-kq=ls] .dmore,#df[data-kind=khac] .dmore,#df[data-kind=chu] .dmore{display:none}
 .dmore summary{min-height:48px;display:flex;align-items:center;padding:0 14px;border:1px solid var(--line);border-radius:12px;font-weight:600;cursor:pointer}.dmore summary::after{content:'▾';margin-left:auto;padding-left:8px}.dmore[open] summary::after{content:'▴'}.dmore>div{display:grid;gap:14px;margin-top:14px}
 .mk{position:relative;touch-action:none;user-select:none;border-radius:12px;overflow:hidden;background:#000}
 .mk canvas{display:block;width:100%;height:auto}
@@ -782,6 +782,8 @@ const why=l=>{const d=daysSince(l);return(l.hot?'Lô hot · ':'')+(d>=99?'Chưa 
 /* ================== HỒ SƠ & LỊCH ================== */
 const live=t=>t.status==='coc'||t.status==='cc';
 const stepsOf=t=>(t.steps||[]).filter(s=>t.ls?s.k==='congchung':!(s.k==='coc'&&s.done&&!s.date)&&(!t.kind||t.kind==='toi'||s.k==='coc'||s.k==='congchung')&&(t.lamSo==='toi'||!SO_STEPS.includes(s.k)));
+/* Giao dịch do mình bán; lô người khác bán chỉ lưu thông tin, không tính vào kết quả tháng */
+const cuaEm=t=>!t.ls&&(!t.kind||t.kind==='toi');
 const dTen=t=>t.ls?'Lần bán trước':DSTAT[t.status];
 /* Hồ sơ này đang làm lô ở trạng thái nào: cọc, bán, hay không đụng tới lô */
 const apOf=t=>t.ap??(t.ls?'':{coc:'coc',cc:'ban',xong:'ban'}[t.status]||'');
@@ -905,7 +907,7 @@ function dealCard(t){const l=lotById(t.lot);const s=l?sub(l):{full:''};const hn=
  return `<article class="tx"><div class="top"><div><b>${esc(lotName(l))}</b><div class="where">${esc(s.full)}</div></div><span class="who w-${t.status}">${dTen(t)}</span></div>
  <div class="row" style="justify-content:space-between"><div class="price">${gia(t.gia)}${l?`<small>${giaM2(t.gia,l.dt)}</small>`:''}</div><span class="note">${[t.steps?.[0]?.date?`Cọc ${gia(t.coc)} · ${vnDate(t.steps[0].date)}`:'',t.status!=='coc'&&t.status!=='huy'?'Bán '+vnDate(ccDate(t)):''].filter(Boolean).join(' · ')}</span></div>
  <div class="flow"><div><span>Bên bán</span><b>${esc(t.ban)}</b><div class="note">${esc(t.banSdt||'')}</div></div><i>→</i><div><span>Bên mua ${t.mucDich?'· '+esc(t.mucDich):''}</span><b>${esc(t.mua)}</b><div class="note">${esc(t.muaSdt||'')}</div></div></div>
- <div class="note">Nguồn khách: <b>${esc(t.nguon||'—')}</b>${t.gioiThieu?` · giới thiệu: <b>${esc(t.gioiThieu)}</b>`:''}${t.hopTac?` · hợp tác: <b>${esc(t.hopTac)}</b>`:''}${t.kind==='toi'&&t.status!=='huy'?` · hoa hồng ${t.hhKieu==='chenh'?'(ăn chênh) ':t.hhKieu==='ca2'?'(thỏa thuận + chênh) ':''}thực nhận <b>${gia(hn)}</b>`:''}</div>
+ <div class="note">${!cuaEm(t)?(t.kind==='chu'?'Chủ tự bán':'Người khác bán')+', chỉ lưu thông tin':`Nguồn khách: <b>${esc(t.nguon||'—')}</b>${t.gioiThieu?` · giới thiệu: <b>${esc(t.gioiThieu)}</b>`:''}${t.hopTac?` · hợp tác: <b>${esc(t.hopTac)}</b>`:''}${t.kind==='toi'&&t.status!=='huy'?` · hoa hồng ${t.hhKieu==='chenh'?'(ăn chênh) ':t.hhKieu==='ca2'?'(thỏa thuận + chênh) ':''}thực nhận <b>${gia(hn)}</b>`:''}`}</div>
  ${stepChips(t)}
  <div class="row"><button class="btn sm" data-deal="${esc(t.id)}">${IC.edit}Mở hồ sơ</button>${l?`<button class="btn sm" data-open="${esc(l.id)}">${IC.eye}Xem lô</button>`:''}${t.muaSdt?`<a class="btn sm" href="tel:${esc(t.muaSdt.replace(/\s/g,''))}">Gọi ${esc(t.mua)}</a>`:''}</div></article>`}
 function vDangXL(){const a=TX.filter(live).sort((x,y)=>(stepsOf(x).find(s=>!s.done)?.date||'9').localeCompare(stepsOf(y).find(s=>!s.done)?.date||'9'));
@@ -923,7 +925,7 @@ function vXong(){const q=S.q.trim().toLowerCase();
  <div class="sec">Sổ giao dịch (hoàn tất và hủy cọc)</div>${list.length?list.map(dealCard).join(''):'<div class="empty">Chưa có giao dịch nào khớp.</div>'}`}
 function barsOf(obj,unit){const e=Object.entries(obj).sort((a,b)=>b[1]-a[1]);const mx=Math.max(...e.map(x=>x[1]),1);return e.length?`<div class="bars">${e.map(([k,v])=>`<div class="bar"><span>${esc(k)}</span><div class="tr"><i style="width:${(v/mx*100).toFixed(1)}%"></i></div><b>${v} ${unit||'giao dịch'}</b></div>`).join('')}</div>`:'<p class="note">Chưa có dữ liệu.</p>'}
 function vThang(){const m=S.mon,inM=d=>d&&d.startsWith(m);
- const coc=TX.filter(t=>inM(t.steps?.[0]?.date)),cc=TX.filter(t=>(t.status==='cc'||t.status==='xong')&&inM(ccDate(t))),huy=TX.filter(t=>t.status==='huy'&&inM(t.date));
+ const TM=TX.filter(cuaEm),coc=TM.filter(t=>inM(t.steps?.[0]?.date)),cc=TM.filter(t=>(t.status==='cc'||t.status==='xong')&&inM(ccDate(t))),huy=TM.filter(t=>t.status==='huy'&&inM(t.date)),ngoai=TX.filter(t=>!cuaEm(t)&&!t.ls&&inM(ccDate(t)));
  const hhGot=TX.filter(t=>t.steps?.some(s=>s.k==='hh'&&s.done&&inM(s.date))).reduce((s,t)=>s+hhNet(t),0);
  const hhWait=TX.filter(t=>live(t)&&t.steps?.some(s=>s.k==='hh'&&!s.done)).reduce((s,t)=>s+hhNet(t),0);
  const nguon={},muc={};[...new Set([...coc,...cc])].forEach(t=>{nguon[t.nguon]=(nguon[t.nguon]||0)+1;muc[t.mucDich]=(muc[t.mucDich]||0)+1});
@@ -931,7 +933,7 @@ function vThang(){const m=S.mon,inM=d=>d&&d.startsWith(m);
  return`<div class="row" style="justify-content:space-between;margin-bottom:12px"><button class="btn sm" data-mon="-1">‹ Tháng trước</button><h2 style="font-size:22px">Tháng ${mo}/${y}</h2><button class="btn sm" data-mon="1">Tháng sau ›</button></div>
  <div class="tiles"><div class="tile" style="background:var(--warn)"><b>${coc.length}</b><span>lô nhận cọc mới</span></div><div class="tile" style="background:var(--sea)"><b>${cc.length}</b><span>lô công chứng thành công · ${gia(cc.reduce((s,t)=>s+t.gia,0))}</span></div><div class="tile" style="background:var(--red)"><b>${huy.length}</b><span>lô hủy cọc</span></div><div class="tile" style="background:var(--ok)"><b>${gia(hhGot)}</b><span>hoa hồng đã nhận</span></div><div class="tile" style="background:var(--sold)"><b>${gia(hhWait)}</b><span>hoa hồng chờ nhận</span></div></div>
  <div class="two"><div><div class="sec">Khách đến từ đâu</div>${barsOf(nguon)}</div><div><div class="sec">Khách mua để làm gì</div>${barsOf(muc)}</div></div>
- <div class="sec">Giao dịch trong tháng</div>${[...new Set([...coc,...cc,...huy])].map(dealCard).join('')||'<div class="empty">Tháng này chưa có giao dịch.</div>'}`}
+ <div class="sec">Giao dịch trong tháng</div>${[...new Set([...coc,...cc,...huy])].map(dealCard).join('')||'<div class="empty">Tháng này chưa có giao dịch.</div>'}${ngoai.length?`<div class="sec">Người khác bán, chỉ lưu thông tin (${ngoai.length})</div>${ngoai.map(dealCard).join('')}`:''}`}
 function vGd(){const u=urgent(),dang=TX.filter(live).length;
  return`<div class="h"><div><h1>Giao dịch</h1><p>Cọc, công chứng, hoa hồng, hồ sơ, thuế phí, lấy sổ. Thông tin ở đây không bao giờ vào caption hay tin gửi khách.</p></div></div>
  <div class="seg" role="group" aria-label="Mục giao dịch">${[['lich','Lịch việc',u],['dang','Đang xử lý',dang],['thang','Tháng này'],['xong','Sổ giao dịch']].map(([k,t,n])=>`<button data-gt="${k}" aria-pressed="${S.gdTab===k}">${t}${n?`<span class="n">${n}</span>`:''}</button>`).join('')}</div>
@@ -1462,10 +1464,10 @@ function dealForm(o){const t=o.id?TX.find(x=>x.id===o.id):null;const l0=lotById(
   const tot=(k!=='chenh'?val('dHhTT'):0)+(k!=='tt'?Math.max(0,val('dGia')-val('dGiaChu')):0);$('#dTot').textContent=gia(tot);$('#dNet').textContent=gia(tot-val('dGtHh')-val('dHtHh'))};
  ['dHk','dHhTT','dGiaChu','dGia','dGtHh','dHtHh'].forEach(i=>$('#'+i).addEventListener('input',calc));$('#dHk').onchange=calc;calc();
  /* Lần bán trước: bên mua thường chính là chủ hiện tại, nên điền sẵn ngược lại */
- const dien=ls=>{if(t||!l0)return;const p=l0.priv;$('#dBan').value=ls?'':p.chu||'';$('#dBanSdt').value=ls?'':p.sdt||'';$('#dMua').value=ls?p.chu||'':'';$('#dMuaSdt').value=ls?p.sdt||'':'';$('#dGia').value=fmtN((ls?p.giamua:l0.gia)||'');$('#dKind').value=ls?'chu':'toi'};
+ const dien=ls=>{if(t||!l0)return;const p=l0.priv;$('#dBan').value=ls?'':p.chu||'';$('#dBanSdt').value=ls?'':p.sdt||'';$('#dMua').value=ls?p.chu||'':'';$('#dMuaSdt').value=ls?p.sdt||'':'';$('#dGia').value=fmtN((ls?p.giamua:l0.gia)||'');$('#dKind').value=ls?'chu':'toi';$('#df').dataset.kind=$('#dKind').value};
  const veKq=()=>{$('#df').dataset.kq=kq;document.querySelectorAll('.kqs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.kq===kq));$('#kqN').textContent=KQN[kq];$('#dNgayL').textContent=kq==='coc'||kq==='huy'?'Hẹn công chứng':'Ngày bán';$('#dNgay').required=kq==='ban'||kq==='ls';$('#dMua').required=kq==='coc';$('#dMua').placeholder=kq==='coc'?'':'Có thể để trống'};
  const doiKq=k=>{if(k===kq)return;const cu=kq;kq=k;if(k==='ls'||cu==='ls')dien(k==='ls');const n=$('#dNgay');if(k==='ban')n.value=cong.done&&cong.date||TODAY;else if(k==='ls'&&!t)n.value='';else if(k==='coc'&&(cu==='ban'||cu==='ls'))n.value='';if(k==='coc'&&!$('#dNgayCoc').value)$('#dNgayCoc').value=TODAY;veKq()};
- if(kq==='ls'&&!t)dien(true);veKq();
+ const veKind=()=>{$('#df').dataset.kind=$('#dKind').value};$('#dKind').onchange=veKind;if(kq==='ls'&&!t)dien(true);veKq();veKind();
  $('#dLamSo').onchange=()=>document.querySelectorAll('.stp').forEach(r=>r.classList.toggle('hidden',$('#dLamSo').value==='khach'&&SO_STEPS.includes(r.dataset.sk)));
  const idx=k=>steps.findIndex(s=>s.k===k);
  $('#sdt'+idx('hoso')).onchange=e=>{const v=e.target.value;if(!v)return;const a=$('#sdt'+idx('thue')),b=$('#sdt'+idx('layso'));if(!a.value)a.value=plus(v,S.cfg.gapHoso);if(!b.value)b.value=plus(a.value,S.cfg.gapSo)};
@@ -1473,7 +1475,7 @@ function dealForm(o){const t=o.id?TX.find(x=>x.id===o.id):null;const l0=lotById(
  $('#df').onsubmit=e=>{e.preventDefault();const v=i=>$('#'+i).value.trim();
   const r=t||{id:'t'+Date.now()},mua0=r.mua,sdt0=r.muaSdt;r.ap=apOf(r);if(t&&(t.lot!==v('dLot')||kq==='ls'||kq==='huy'))hoanLo(r);r.status='';Object.assign(r,{ls:kq==='ls',lot:v('dLot'),kind:v('dKind'),gia:N(v('dGia')),coc:N(v('dCoc')),vpcc:v('dVpcc'),remind:+v('dRemind')||0,lamSo:v('dLamSo'),hhKieu:v('dHk'),hhTT:N(v('dHhTT')),giaChu:N(v('dGiaChu')),
    ban:v('dBan'),banSdt:v('dBanSdt'),mua:v('dMua'),muaSdt:v('dMuaSdt'),mucDich:v('dMuc'),nguon:v('dNguon'),gioiThieu:v('dGt'),gtSdt:v('dGtSdt'),gtHh:N(v('dGtHh')),hopTac:v('dHt'),htSdt:v('dHtSdt'),htHh:N(v('dHtHh')),thanhToan:v('dTt'),nganHang:v('dNh'),thue:v('dThue'),note:v('dNote'),
-   steps:steps.map((s,i)=>i===0?{k:s.k,date:v('dNgayCoc'),done:true}:i===1?{k:s.k,date:v('dNgay'),done:kq==='ban'||kq==='ls'}:{k:s.k,date:$('#sdt'+i).value,done:$('#sd'+i).checked})});if(kq==='ls')r.steps[0].date='';
+   steps:steps.map((s,i)=>i===0?{k:s.k,date:v('dNgayCoc'),done:true}:i===1?{k:s.k,date:v('dNgay'),done:kq==='ban'||kq==='ls'}:{k:s.k,date:$('#sdt'+i).value,done:$('#sd'+i).checked})});if(kq==='ls'||kq==='ban'&&r.kind!=='toi'&&!r.coc)r.steps[0].date='';
   r.date=r.steps[0].date||(kq==='ban'||kq==='ls'?r.steps[1].date:'')||TODAY;if(!t)TX.push(r);
   if(kq==='huy'){r.status='huy';r.lyDo=v('dLyDo');r.xlCoc=v('dXl');r.date=TODAY;const l=lotById(r.lot);if(l&&l.status===1){l.status=0;l.updated=TODAY}}
   else{const l=lotById(r.lot);/* sửa tên, số bên mua sau khi đã bán */if(r.ap==='ban'&&kq==='ban'&&l&&r.mua&&mua0&&l.priv.chu===mua0){l.priv.chu=r.mua;l.priv.giamua=r.gia;if(r.muaSdt!==sdt0)setOwner(l,r.mua,r.muaSdt)}else if(r.ap==='ban'&&kq==='ban'&&!mua0&&r.mua)hoanLo(r);syncDeal(r)}
