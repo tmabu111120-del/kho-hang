@@ -855,20 +855,19 @@ function kBody(){const q=S.q.trim(),qf=fold(q);const kids=q?NODES.filter(n=>fold
  const lots=filtered();
  return`${q&&kids.length?'<div class="sec" style="margin-top:0">Thư mục khớp</div>':''}${foldersHtml(kids)}
  ${!NODES.length?`<div class="empty">Kho đang trống. Bấm <b>+ Thư mục mới</b> để tạo phường/xã đầu tiên, rồi vào trong tạo dự án và thêm lô.<br><br><button class="btn" data-guide>Xem cách đặt tên cho dễ tìm</button></div>`:''}
- ${stChips('st')}<div class="fl2">${S.node&&!q?'':xaSel()}${giaSel()}${xepSel()}${S.node&&!q?'':oCo()}</div>
+ ${stChips('st')}${S.status==='2'&&NODES.length?`<button class="btn pri" id="addBan" style="width:100%;margin-bottom:8px">${IC.plus}Thêm lô đã bán</button>`:''}<div class="fl2">${S.node&&!q?'':xaSel()}${giaSel()}${xepSel()}${S.node&&!q?'':oCo()}</div>
  <div class="row" style="justify-content:space-between"><div class="sec" style="margin:8px 0">${lots.length} lô${q?' khớp “'+esc(q)+'” trong cả kho':''}</div><div class="row">${nFilt()?'<button class="btn sm" id="clearF">Bỏ lọc</button>':''}${S.node&&!q?oCo():''}</div></div>
  ${lots.length&&!S.sel&&!LS.get('lpSeen',0)?'<p class="note" style="margin:0 0 8px">Chạm giữ một ô để Copy, Chia sẻ, Sửa nhanh.</p>':''}${lots.length?luoiLo(lots):(NODES.length?'<div class="empty">Không có lô nào khớp.</div>':'')}`}
-const chuThem=()=>S.status==='2'?'Thêm lô đã bán':'Thêm lô';
 function vKho(){const cur=node(S.node),p=S.node?path(S.node):[],all=LOTS.filter(l=>under(S.node,l.node));
  return `
  ${S.node?`<div class="knav"><button class="btn sm" data-node="${esc(cur?.parent||'')}">${IC.back}Quay lại</button><button class="btn sm" data-node="">${IC.home}Về đầu kho</button></div><div class="crumbs"><button data-node="">Kho hàng</button>${p.map(n=>`<span>›</span><button data-node="${esc(n.id)}">${esc(n.name)}</button>`).join('')}</div>`:''}
  <div class="h"><div><h1>${esc(cur?cur.name:'Kho hàng')}</h1><p>${cur?esc(cur.kind)+(S.cfg.showOld&&cur.old?' · cũ: '+esc(cur.old):''):'Tất cả phường/xã'}</p>${cntHtml(all)}</div></div>
  <div class="ksearch"><input id="q" type="search" value="${esc(S.q)}" placeholder="Tìm lô, xã, dự án, chủ, giá…" autocomplete="off" aria-label="Tìm trong kho"></div>
- <div class="row kact">${cur?`<button class="btn sm" data-nedit="${esc(cur.id)}">${IC.edit}Đổi tên</button>`:''}<button class="btn sm" id="addNode">${IC.folder}Thư mục mới</button><button class="btn sm" id="selMode">${IC.check}${S.sel?'Thôi chọn':'Chọn lô'}</button><button class="btn sm pri" id="addLot">${IC.plus}${chuThem()}</button></div>
+ <div class="row kact">${cur?`<button class="btn sm" data-nedit="${esc(cur.id)}">${IC.edit}Đổi tên</button>`:''}<button class="btn sm" id="addNode">${IC.folder}Thư mục mới</button><button class="btn sm" id="selMode">${IC.check}${S.sel?'Thôi chọn':'Chọn lô'}</button><button class="btn sm pri" id="addLot" ${S.status==='2'?'hidden':''}>${IC.plus}Thêm lô</button></div>
  ${cur?`<div id="pjBox">${pjHtml(cur.id)}</div>`:''}
  <div id="kbody">${kBody()}</div>`}
 
-function refreshKho(){const b=$('#kbody');if(!b)return render();b.innerHTML=kBody();const al=$('#addLot');if(al)al.innerHTML=IC.plus+chuThem();const so=$('#sort');if(so)so.value=S.sort;drawSel();drawTbar()}
+function refreshKho(){const b=$('#kbody');if(!b)return render();b.innerHTML=kBody();const al=$('#addLot');if(al)al.hidden=S.status==='2';const so=$('#sort');if(so)so.value=S.sort;drawSel();drawTbar()}
 const TB={kho:[['tfind','search','Tìm'],['tfilter','filter','Lọc'],['tsel','check','Chọn'],['tadd','plus','Thêm lô',1],['ttop','up','Lên đầu']],gd:[['tdeal','plus','Ghi cọc',1],['ttask','cal','Thêm việc'],['ttop','up','Lên đầu']],dang:[['ttop','up','Lên đầu']],cai:[['tsave','check','Lưu cài đặt',1],['ttop','up','Lên đầu']]};
 const tbOn=()=>scrollY>200&&!S.sel&&!$('#sheet').classList.contains('on');
 function drawTbar(){const n=nFilt();let L=TB[S.view];if(S.view==='kho'&&S.node)L=[['tback','back','Quay lại'],['thome','home','Đầu kho'],0,...L.filter(x=>x[0]!=='tsel')];
@@ -1557,7 +1556,7 @@ $('#main').addEventListener('click',e=>{const t=e.target.closest('button,[data-o
  else if(d.osz!=null){S.big=!!+d.osz;LS.set('big',S.big);refreshKho()}
  else if(t.id==='clearF'){Object.assign(S,{area:'',proj:'',price:'',loai:'',tag:'',status:'all'});render()}
  else if(t.id==='selMode'){S.sel=S.sel?null:[];render()}
- else if(t.id==='addLot')lotForm(null,null,S.status==='2');
+ else if(t.id==='addLot')lotForm();else if(t.id==='addBan')lotForm(null,null,true);
  else if(t.id==='addNode')nodeForm(null,S.node);
  else if(t.id==='addDeal')dealForm({});
  else if(t.id==='addTask')taskForm();
