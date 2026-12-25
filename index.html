@@ -1352,6 +1352,8 @@ function tachSo(ts){const chu=ts.map(t=>String(t||'').normalize('NFC').replace(/
  let S=null,chac=false;const la=cao(A);if(la.length){S=la[0][0];chac=true}
  else{const cs=cao(C);if(cs.length&&cs.length<=6){const k=cs.find(x=>cap(x[0]));S=(k||cs[0])[0];chac=!!k||cs[0][1]>=2*nT}}
  if(S){const m=+(S/10).toFixed(2);if(C[m]&&!C[S])S=m}
+ /* Đối chiếu dòng “bằng chữ”: sai hàng trăm thì sửa theo chữ và báo chưa chắc */
+ if(S&&S>=100&&S<1000){const m=txt.match(/ch[ữuứừ]\s*[:.;,]?\s*(một|hai|ba|bốn|năm|sáu|bảy|tám|chín)\s+tr[ăaâ]m/i);if(m){const h=1+['một','hai','ba','bốn','năm','sáu','bảy','tám','chín'].indexOf(m[1].toLowerCase());if(h!==Math.floor(S/100)){S=+(S%100+h*100).toFixed(1);chac=false}}}
  if(hinh&&(!S||Math.abs(hinh.S-S)/S<.02)){if(!S){S=+hinh.S.toFixed(1);chac=true}}else hinh=null;
  const r={dt:S,chac,canh:(hinh?hinh.c:canh.filter(v=>v<=100)).slice(0,8),dang:'',mt:0,dai:0,tinh:false};if(!S)return r;
  if(hinh){const c=hinh.c,g=(a,b)=>Math.abs(a-b)/Math.max(a,b)<.03;if(c.length===4&&g(c[0],c[2])&&g(c[1],c[3])&&Math.abs(c[0]*c[1]-S)/S<.02){const lo=Math.min(c[0],c[1]),hi=Math.max(c[0],c[1]);return Object.assign(r,{dang:'vuong',mt:lo,dai:hi})}return Object.assign(r,{dang:'khac'})}
