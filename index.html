@@ -449,7 +449,7 @@ const vnDate=s=>s?D(s).toLocaleDateString('vi-VN'):'';
 const diffDays=s=>Math.round((D(s)-today)/864e5);
 const monthsSince=s=>Math.round((today-D(s))/(864e5*30.4));
 const LS={get(k,d){try{const v=localStorage.getItem('khodat5.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('khodat5.'+k,JSON.stringify(v))}catch(e){}}};
-function gia(m){m=+m||0;if(Math.abs(m)>=1000){const t=(m/1000).toFixed(2).replace(/0+$/,'').replace(/\.$/,'');return t.replace('.',',')+' tỷ'}return Math.round(m)+' triệu'}
+function gia(m){m=+m||0;if(Math.abs(m)>=1000){/* giữ đúng số anh ghi, không làm tròn */return String(+(m/1000).toFixed(6)).replace('.',',')+' tỷ'}return String(+m.toFixed(3)).replace('.',',')+' triệu'}
 /* Lô không vuông: chỉ nói mặt tiền và nở hậu, không ghi kiểu 5x20 */
 const DANG={vuong:'Vuông vắn',no:'Nở hậu',top:'Tóp hậu',L:'Chữ L',khac:'Hình khác'};
 const meo=l=>!!l.dang&&l.dang!=='vuong'||!l.mt||!l.dai;
@@ -626,7 +626,8 @@ const CC='Chính chủ';
 function fixData(){for(const l of LOTS){if(l.nguonHang?.startsWith('F0'))l.nguonHang=CC;if(l.tags?.includes('F0'))l.tags=[...new Set(l.tags.map(t=>t==='F0'?CC:t))];l.gia=MTR(+l.gia||0);if(l.priv?.giachu)l.priv.giachu=MTR(+l.priv.giachu);if(l.priv?.giamua)l.priv.giamua=MTR(+l.priv.giamua);if(l.lat===17.47&&l.lng===106.6){delete l.lat;delete l.lng}}
  for(const t of TX)for(const k of['gia','coc','hhTT','giaChu','gtHh','htHh'])if(t[k])t[k]=MTR(+t[k]);
  S.posted=LOTS.flatMap(l=>l.pc?.d===TODAY?l.pc.c.map(c=>l.id+'|'+c):[])}
-const ND=s=>parseFloat(String(s??'').trim().replace(',','.'))||0;
+const ND=s=>{s=String(s??'').trim();if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return parseFloat(s)||0};
+/* diện tích: 1.368 là một nghìn ba trăm sáu tám */const NDT=s=>ND(/^\d{1,3}(\.\d{3})+$/.test(String(s??'').trim())?String(s).replace(/\./g,''):s);
 function moneyHint(el){const lb=el.closest('label');if(!lb)return;let h=lb.querySelector('.mh');if(!h){h=document.createElement('span');h.className='mh';lb.appendChild(h)}const n=N(el.value);h.textContent=n?'= '+gia(n):''}
 function moneyFmt(el){const s=el.value,pos=el.selectionStart??s.length,before=s.slice(0,pos).replace(/[^\d,]/g,'').length;
  const t=s.replace(/[^\d,]/g,''),ci=t.indexOf(',');let ip=ci<0?t:t.slice(0,ci);const dp=ci<0?null:t.slice(ci+1).replace(/,/g,'').slice(0,3);
@@ -691,9 +692,9 @@ const BUL=['- ','• ','+ '];
 const tplOf=k=>{const a=S.tpl[k];return a&&a.length?a:TPL0[k]};
 const noAcc=s=>fold(s).replace(/[^a-z0-9]/g,'');
 const loaiNgan=l=>({'Đất ở':'Đất','Đất dự án':'Đất nền','Đất TMDV':'Đất TMDV','Đất du lịch':'Đất du lịch'}[l.loai]||l.loai||'Đất');
-function priceTxt(g,k){g=Math.round(+g||0);if(k==='du')return gia(g);
+function priceTxt(g,k){g=+g||0;if(k==='du')return gia(g);
  if(k==='an')return g>=1000?Math.floor(g/1000)+'tyxx':Math.floor(g/100)+'xx triệu';
- if(g<1000)return g+'tr';const t=Math.floor(g/1000),r=String(g%1000).padStart(3,'0').replace(/0+$/,'');return r?t+'ty'+r:t+' tỷ'}
+ if(g<1000)return String(+g.toFixed(3)).replace('.',',')+'tr';const[t,r]=String(+(g/1000).toFixed(6)).split('.');return r?t+'ty'+r:t+' tỷ'}
 function place(l){const s=sub(l),xaNgan=short(s.xaNode?.name||''),old0=s.old&&!fold(s.duan).includes(fold(s.old))&&fold(s.old)!==fold(xaNgan)?s.old:'',
   /* thư mục nằm giữa phường và dự án (vd Bảo Ninh) là tên khu khách hay tìm */giua=path(l.node).slice(1,-1).map(n=>short(n.name)).filter(n=>!fold(s.duan).includes(fold(n))&&!fold(xaNgan).includes(fold(n))).pop()||'',old=giua||old0;
  const noi=/^(Đất|Đường|Khu|Tuyến|Lô)\s/u.test(s.duan)?s.duan[0].toLowerCase()+s.duan.slice(1):s.duan,hasXa=fold(s.duan).includes(fold(xaNgan)),hasLoai=/^(đất|lô)\s/i.test(s.duan);
@@ -727,7 +728,7 @@ function caption(l,ch,seed){const sigs=S.sigs[l.id+ch]||[],P=place(l),c=S.cfg;le
  for(let tr=0;tr<12;tr++){const r=rng(hash(l.id+ch)+seed*7919+tr*104729),pick=a=>a[Math.floor(r()*a.length)];
   const kieu=c.giaKieu==='mix'?pick(['du','an','gon','gon']):c.giaKieu;
   const d0=l.diem||[],gan=ganOn(l),manh=gan.filter(x=>x.k==='bien'&&x.d<1500||x.k==='duong'&&x.d<600),d=d0.length?d0:manh.slice(0,2).map(x=>x.s),v={noi:P.noi,xa:P.xa,xaNgan:P.xaNgan,LOAI:P.hasLoai?'Lô':loaiNgan(l),loai:P.hasLoai?'lô':loaiNgan(l).toLowerCase(),dt:num(l.dt),mt:num(l.mt),dai:num(l.dai),huong:l.huong,duong:num(l.duong),
-   gia:priceTxt(l.gia,kieu),giaTron:gia(Math.round(l.gia/100)*100),gm2:giaM2(l.gia,l.dt),d1:(d[0]||'').replace(/^./,x=>x.toLowerCase()),PL:l.phaply,ten:c.ten,sdt:c.sdt,
+   gia:priceTxt(l.gia,kieu),giaTron:priceTxt(l.gia,kieu),gm2:giaM2(l.gia,l.dt),d1:(d[0]||'').replace(/^./,x=>x.toLowerCase()),PL:l.phaply,ten:c.ten,sdt:c.sdt,
    goc:goc?'Lô góc 2 mặt tiền':'Lô mặt tiền',goc2:goc?'lô góc 2 mặt tiền':'lô mặt tiền'};
   const F=t=>tidy(t.replace(/\{(\w+)\}/g,(_,k)=>v[k]??'')).replace(/^./,x=>x.toUpperCase());
   const ok=t=>(!meo(l)||!/\{(mt|dai)\}/.test(t))&&(d.length||!t.includes('{d1}'))&&(l.duong||!t.includes('{duong}'))&&(l.huong||!t.includes('{huong}'));
@@ -763,7 +764,7 @@ function caption(l,ch,seed){const sigs=S.sigs[l.id+ch]||[],P=place(l),c=S.cfg;le
 function leak(text,l){const p=l.priv||{},bad=new Set(),ft=fold(text),dg=text.replace(/\D/g,'');
  if(p.chu){const n=fold(p.chu.trim()),n2=n.replace(/^(anh|chi|chu|co|bac|ong|ba|em|a|c)\s+/,'');[n,n2.split(' ').length>=2?n2:''].forEach(x=>{if(x.length>2&&new RegExp('(^|[^a-z])'+x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'($|[^a-z])').test(ft))bad.add('tên chủ')})}
  [...(p.lienhe||[]),{v:p.sdt}].forEach(x=>{const v=String(x?.v||'');const dd=v.replace(/\D/g,'');if(dd.length>=8&&dg.includes(dd))bad.add('SĐT chủ');if(/http|@/.test(v)&&v.length>4&&text.includes(v))bad.add('link chủ')});
- for(const[f,ten]of[['giachu','giá chủ'],['giamua','giá chủ mua vào']])if(p[f]&&Math.round(+p[f])!==Math.round(+l.gia))for(const k of['du','gon'])if(priceTxt(p[f],k)!==priceTxt(l.gia,k)&&text.includes(priceTxt(p[f],k)))bad.add(ten);
+ for(const[f,ten]of[['giachu','giá chủ'],['giamua','giá chủ mua vào']])if(p[f]&&+p[f]!==+l.gia)for(const k of['du','gon'])if(priceTxt(p[f],k)!==priceTxt(l.gia,k)&&text.includes(priceTxt(p[f],k)))bad.add(ten);
  return[...bad]}
 function seoCheck(text,l){const first=fold(text.split('\n').slice(0,3).join(' ')),P=place(l),lk=leak(text,l),nt=(text.match(/#\w+/g)||[]).length;
  const it=[[first.includes(fold(P.noi))||first.includes(fold(P.xaNgan)),'Đầu bài có tên khu'],[/(gi|z)á|ty|tỷ|triệu/i.test(text),'Có giá'],[nt<=5,nt?nt+' hashtag':'Không hashtag'],[!lk.length,lk.length?'LỘ '+lk.join(', ')+' — không được đăng':'Không lộ thông tin chủ']];
@@ -1428,7 +1429,7 @@ function lotForm(id,preNode,ban){const l=id?lotById(id):null;pend={};const gone=
   if(t.dataset.sochon){dienSo(JSON.parse(t.dataset.sochon),true);return true}
   if(t.dataset.socanh){const f=(meoF()?['fMt','fHau','fTrai','fPhai']:['fMt','fDai']).map(i=>$('#'+i)).find(x=>!x.value.trim());if(f){f.value=t.dataset.socanh;doiKt({target:f})}else toast('Các ô cạnh đã có số, anh xóa ô cần sửa rồi chạm lại');return true}};
  /* Đọc sổ: nhờ Google đọc ảnh ngay trong Drive của anh, chỉ điền ô trống, không đè số anh đã nhập */
- const so4=x=>num(+(+x).toFixed(2)),meoF=()=>$('#fDang').value!=='vuong';let soTxt=[],soRun=0,dtTay=!!l&&![Math.round(l.mt*l.dai),+(l.mt*l.dai).toFixed(1)].includes(+l.dt),dangTay=false;
+ const so4=x=>num(+(+x).toFixed(2)),meoF=()=>$('#fDang').value!=='vuong';let soTxt=[],soRun=0,dtTay=!!l&&![Math.round(l.mt*l.dai),+(l.mt*l.dai).toFixed(1),+(l.mt*l.dai).toFixed(2)].includes(+l.dt),dangTay=false;
  const xoayAnh=(u,r)=>new Promise((ok,er)=>{if(!r)return ok(u);const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.height;c.height=im.width;const g=c.getContext('2d');g.translate(0,c.height);g.rotate(-Math.PI/2);g.drawImage(im,0,0);ok(c.toDataURL('image/jpeg',.88))};im.onerror=er;im.src=u});
  async function docSo(urls){const bx=$('#soBox');if(!bx)return;if(!CONN){bx.innerHTML='<p class="note">Máy này chưa kết nối Google nên chưa đọc được sổ. Anh nhập tay giúp em.</p>';return}
   const run=++soRun;bx.innerHTML='<p class="note"><b>Đang đọc sổ…</b> khoảng 10–20 giây, anh cứ nhập tiếp các ô khác.</p>';
@@ -1442,14 +1443,14 @@ function lotForm(id,preNode,ban){const l=id?lotById(id):null;pend={};const gone=
   const doc='<button type="button" class="btn sm" id="soLai">Đọc lại</button>',lai=l&&photosOf(l,['so']).length?doc:'';
   if(!co.length){bx.innerHTML=`<p class="note"><b>Chưa đọc được diện tích từ sổ.</b> ${loi?'Mạng hoặc Google đang bận.':'Ảnh có thể bị mờ, lóa hoặc chụp thiếu trang.'} Anh nhập tay giúp em.</p>${lai}`;return}
   const canh=r=>r.canh.length?`<div class="row" style="flex-wrap:wrap;gap:6px"><span class="note">Số cạnh đọc được, chạm để điền:</span>${[...new Set(r.canh)].map(c=>`<button type="button" class="chip" data-socanh="${so4(c)}">${so4(c)}</button>`).join('')}</div>`:'',chon=(r,t)=>`<button type="button" class="btn sm" data-sochon="${esc(JSON.stringify(r))}">${t}</button>`;
-  if(co.length>1){const tong={dt:+co.reduce((a,r)=>a+r.dt,0).toFixed(1),dang:'khac',mt:0,dai:0};bx.innerHTML=`<p class="note" style="margin:0"><b>Ảnh sổ có ${co.length} số diện tích khác nhau.</b> Anh chọn số đúng của lô:</p><div class="row" style="flex-wrap:wrap;gap:6px">${co.map(r=>chon(r,soTen(r))).join('')}${chon(tong,'Cộng lại '+num(tong.dt)+'m²')}</div>${canh({canh:co.flatMap(r=>r.canh).slice(0,10)})}`;return}
-  const r=Object.assign({},co[0],(x=>x.dt&&Math.abs(x.dt-co[0].dt)/co[0].dt<.01&&(x.dang==='vuong'||co[0].dang!=='vuong')?x:{})(tachSo(soTxt.flat()))),trong=!ND($('#fDt').value)&&!ND($('#fMt').value)&&!ND($('#fDai').value);
-  if(trong)dienSo(r);const khop=Math.abs(ND($('#fDt').value)-r.dt)<.06;
+  if(co.length>1){const tong={dt:+co.reduce((a,r)=>a+r.dt,0).toFixed(2),dang:'khac',mt:0,dai:0};bx.innerHTML=`<p class="note" style="margin:0"><b>Ảnh sổ có ${co.length} số diện tích khác nhau.</b> Anh chọn số đúng của lô:</p><div class="row" style="flex-wrap:wrap;gap:6px">${co.map(r=>chon(r,soTen(r))).join('')}${chon(tong,'Cộng lại '+num(tong.dt)+'m²')}</div>${canh({canh:co.flatMap(r=>r.canh).slice(0,10)})}`;return}
+  const r=Object.assign({},co[0],(x=>x.dt&&Math.abs(x.dt-co[0].dt)/co[0].dt<.01&&(x.dang==='vuong'||co[0].dang!=='vuong')?x:{})(tachSo(soTxt.flat()))),trong=!NDT($('#fDt').value)&&!ND($('#fMt').value)&&!ND($('#fDai').value);
+  if(trong)dienSo(r);const khop=Math.abs(NDT($('#fDt').value)-r.dt)<.06;
   bx.innerHTML=`<p class="note" style="margin:0"><b style="color:var(--ok)">Đọc từ sổ: ${soTen(r)}.</b> ${r.tinh?'Chiều dài là em tính từ diện tích. ':''}${r.chac?'':'Số này em chưa chắc. '}${r.dang==='khac'?'Lô này có vẻ không vuông, anh chọn hình dáng và cạnh nào là mặt tiền. ':''}${thieu?`Có ${thieu} ảnh sổ không thấy diện tích, nếu lô gộp nhiều sổ thì anh cộng thêm. `:''}Anh soát lại với sổ trước khi lưu.</p>${khop?'':`<div class="row">${chon(r,'Dùng số trong sổ')}</div>`}${r.dang!=='vuong'||!khop?canh(r):''}`}
- const goiY=()=>{const mt=ND($('#fMt').value),dai=ND($('#fDai').value),dt=ND($('#fDt').value),n=$('#ktNote');n.textContent=!meoF()&&mt&&dai&&dt&&Math.abs(mt*dai-dt)/dt>.02?`Ngang x dài ra ${num(+(mt*dai).toFixed(1))}m², khác diện tích ${num(dt)}m². Nếu lô không vuông, anh đổi ô Hình dáng.`:''};
+ const goiY=()=>{const mt=ND($('#fMt').value),dai=ND($('#fDai').value),dt=NDT($('#fDt').value),n=$('#ktNote');n.textContent=!meoF()&&mt&&dai&&dt&&Math.abs(mt*dai-dt)/dt>.02?`Ngang x dài ra ${num(+(mt*dai).toFixed(2))}m², khác diện tích ${num(dt)}m². Nếu lô không vuông, anh đổi ô Hình dáng.`:''};
  const doiDang=()=>{const m=meoF();document.querySelectorAll('#lotForm [data-kt]').forEach(x=>x.hidden=(x.dataset.kt==='meo')!==m);$('#ktMt').textContent=m?'Mặt tiền (m)':'Ngang (m)';$('#fMt').required=$('#fDai').required=!m;goiY()};
  const doiKt=e=>{const i=e.target.id;if(i==='fDt')dtTay=!!e.target.value.trim();const mt=ND($('#fMt').value),dai=ND($('#fDai').value),hau=ND($('#fHau').value);
-  if(!meoF()&&!dtTay&&(i==='fMt'||i==='fDai'))$('#fDt').value=mt&&dai?num(+(mt*dai).toFixed(1)):'';
+  if(!meoF()&&!dtTay&&(i==='fMt'||i==='fDai'))$('#fDt').value=mt&&dai?num(+(mt*dai).toFixed(2)):'';
   if(meoF()&&!dangTay&&mt&&hau&&$('#fDang').value!=='L'&&Math.abs(hau-mt)/mt>.01)$('#fDang').value=hau>mt?'no':'top';goiY()};
  $('#ktBox').oninput=doiKt;$('#fDang').onchange=()=>{dangTay=true;doiDang()};doiDang();
  $('#sheetIn').onchange=async e=>{
@@ -1462,7 +1463,7 @@ function lotForm(id,preNode,ban){const l=id?lotById(id):null;pend={};const gone=
   const k=e.target.dataset.upk;if(!k||!e.target.files.length)return;const a=await readFiles(e.target.files);pend[k]=(pend[k]||[]).concat(a);const box=document.querySelector(`[data-box="${k}"]`);if(box)box.outerHTML=up(k);toast('Đã thêm '+a.length+' ảnh');e.target.value='';if(k==='so')docSo(a)};
  $('#lotForm').onsubmit=async e=>{e.preventDefault();if(BATCH.length){const a=BATCH;BATCH=[];a.forEach(p=>{if(p.k!=='bo')(pend[p.k]=pend[p.k]||[]).push(p.url)})}const v=i=>$('#'+i).value.trim(),mt=ND(v('fMt')),dai=ND(v('fDai')),g=N(v('fGia'));const ll=parseLatLng(v('fLoc'));
   const o=l||{id:'l'+Date.now().toString(36),status:0,posts:[],masks:{},priv:{ngay:TODAY}};delete o.photos;
-  Object.assign(o,{code:v('fCode'),node:v('fNode'),dt:ND(v('fDt')),dang:v('fDang'),mt,dai:v('fDang')==='vuong'?dai:0,huong:v('fHuong'),duong:ND(v('fDuong')),phaply:v('fPl'),loai:v('fLoaiDat'),gia:g,hot:$('#fHot').checked,nguonHang:v('fNguon'),tags:v('fTags').split(',').map(s=>s.trim()).filter(Boolean),diem:v('fDiem').split('\n').map(s=>s.trim()).filter(Boolean),kw:v('fKw'),updated:TODAY});
+  Object.assign(o,{code:v('fCode'),node:v('fNode'),dt:NDT(v('fDt')),dang:v('fDang'),mt,dai:v('fDang')==='vuong'?dai:0,huong:v('fHuong'),duong:ND(v('fDuong')),phaply:v('fPl'),loai:v('fLoaiDat'),gia:g,hot:$('#fHot').checked,nguonHang:v('fNguon'),tags:v('fTags').split(',').map(s=>s.trim()).filter(Boolean),diem:v('fDiem').split('\n').map(s=>s.trim()).filter(Boolean),kw:v('fKw'),updated:TODAY});
   for(const[k,i]of[['hau','fHau'],['trai','fTrai'],['phai','fPhai']]){const x=o.dang==='vuong'?0:ND(v(i));if(x)o[k]=x;else delete o[k]}
   if(ll){o.lat=ll[0];o.lng=ll[1];delete o.map}else{delete o.lat;delete o.lng;const k=tachLink(v('fLoc'));if(k)o.map=k;else delete o.map;setTimeout(bosungMap,1500)}
   const lh=[...document.querySelectorAll('#lhList .lhrow')].map(r=>({k:r.querySelector('select').value,v:r.querySelector('input').value.trim()})).filter(c=>c.v);
