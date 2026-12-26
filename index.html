@@ -451,9 +451,9 @@ const monthsSince=s=>Math.round((today-D(s))/(864e5*30.4));
 const LS={get(k,d){try{const v=localStorage.getItem('khodat5.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('khodat5.'+k,JSON.stringify(v))}catch(e){}}};
 function gia(m){m=+m||0;if(Math.abs(m)>=1000){/* giữ đúng số anh ghi, không làm tròn */return String(+(m/1000).toFixed(6)).replace('.',',')+' tỷ'}return String(+m.toFixed(3)).replace('.',',')+' triệu'}
 /* Lô không vuông: chỉ nói mặt tiền và nở hậu, không ghi kiểu 5x20 */
-const DANG={vuong:'Vuông vắn',no:'Nở hậu',top:'Tóp hậu',L:'Chữ L',khac:'Hình khác'};
+const DANG={vuong:'Vuông vắn','2mt':'Hai mặt tiền',no:'Nở hậu',top:'Tóp hậu',L:'Chữ L',khac:'Hình khác'};
 const meo=l=>!!l.dang&&l.dang!=='vuong'||!l.mt||!l.dai;
-const ktMeo=l=>[l.mt?'mặt tiền '+num(l.mt)+'m':'',l.dang==='no'?'nở hậu'+(l.hau?' '+num(l.hau)+'m':''):''].filter(Boolean).join(', ');
+const ktMeo=l=>l.dang==='2mt'?'2 mặt tiền'+(l.mt&&l.mt2?(l.mt===l.mt2?', mỗi mặt '+num(l.mt)+'m':' '+num(l.mt)+'m và '+num(l.mt2)+'m'):l.mt||l.mt2?', mặt chính '+num(l.mt||l.mt2)+'m':''):[l.mt?'mặt tiền '+num(l.mt)+'m':'',l.dang==='no'?'nở hậu'+(l.hau?' '+num(l.hau)+'m':''):''].filter(Boolean).join(', ');
 const kt=l=>meo(l)?ktMeo(l):`${num(l.mt)}x${num(l.dai)}m`;
 function giaM2(g,dt){const v=g/(dt||1);return (v>=10?v.toFixed(1):v.toFixed(2)).replace(/\.?0+$/,'').replace('.',',')+' tr/m²'}
 const num=x=>String(x).replace('.',',');
@@ -701,7 +701,7 @@ function place(l){const s=sub(l),xaNgan=short(s.xaNode?.name||''),old0=s.old&&!f
  return{noi,noiGoc:s.duan,xaNgan,xa:hasXa?'':(old?old+', '+xaNgan:xaNgan),hasXa,hasLoai}}
 const tidy=t=>t.replace(/(?<!\p{L})(\p{L}+)\s+\1(?!\p{L})/giu,'$1').replace(/\s{2,}/g,' ').replace(/\s+,/g,',').replace(/,\s*(,|$)/g,'$1').replace(/:\s*$/,'').trim();
 function cmpKhu(l){/* chỉ so lô cùng cỡ, có từ 3 lô khác trở lên mới dám nói */const o=LOTS.filter(x=>x!==l&&x.node===l.node&&x.status===0&&x.dt>l.dt*.7&&x.dt<l.dt*1.4);if(o.length<3)return 0;const avg=o.reduce((a,x)=>a+x.gia/x.dt,0)/o.length,me=l.gia/l.dt;return me<avg*.95?Math.round((1-me/avg)*100):0}
-function autoHook(l){const t=l.tags||[];if(cmpKhu(l)>=5)return'gia';if(t.some(x=>/góc|mặt tiền|2 mt/i.test(x)))return'hiem';if(t.includes('Đất biển')||(l.diem||[]).some(d=>/biển/i.test(d))||ganOn(l).some(x=>x.k==='bien'&&x.d<1000))return'bien';if(t.includes('Kinh doanh')||l.loai==='Đất TMDV')return'kinhdoanh';return'vitri'}
+function autoHook(l){const t=l.tags||[];if(cmpKhu(l)>=5)return'gia';if(l.dang==='2mt'||t.some(x=>/góc|mặt tiền|2 mt/i.test(x)))return'hiem';if(t.includes('Đất biển')||(l.diem||[]).some(d=>/biển/i.test(d))||ganOn(l).some(x=>x.k==='bien'&&x.d<1000))return'bien';if(t.includes('Kinh doanh')||l.loai==='Đất TMDV')return'kinhdoanh';return'vitri'}
 function hookOf(l){return l.hook&&l.hook!=='auto'?l.hook:autoHook(l)}
 function mainKw(l){const p=place(l);return l.kw||tidy(`bán ${p.hasLoai?'':loaiNgan(l).toLowerCase()} ${p.noi} ${p.hasXa?'':p.xaNgan}`)}
 /* ============ QUANH LÔ CÓ GÌ ============ Dữ liệu © OpenStreetMap, để sẵn trong app nên vị trí lô không gửi đi đâu */
@@ -729,7 +729,7 @@ function caption(l,ch,seed){const sigs=S.sigs[l.id+ch]||[],P=place(l),c=S.cfg;le
   const kieu=c.giaKieu==='mix'?pick(['du','an','gon','gon']):c.giaKieu;
   const d0=l.diem||[],gan=ganOn(l),manh=gan.filter(x=>x.k==='bien'&&x.d<1500||x.k==='duong'&&x.d<600),d=d0.length?d0:manh.slice(0,2).map(x=>x.s),v={noi:P.noi,xa:P.xa,xaNgan:P.xaNgan,LOAI:P.hasLoai?'Lô':loaiNgan(l),loai:P.hasLoai?'lô':loaiNgan(l).toLowerCase(),dt:num(l.dt),mt:num(l.mt),dai:num(l.dai),huong:l.huong,duong:num(l.duong),
    gia:priceTxt(l.gia,kieu),giaTron:priceTxt(l.gia,kieu),gm2:giaM2(l.gia,l.dt),d1:(d[0]||'').replace(/^./,x=>x.toLowerCase()),PL:l.phaply,ten:c.ten,sdt:c.sdt,
-   goc:goc?'Lô góc 2 mặt tiền':'Lô mặt tiền',goc2:goc?'lô góc 2 mặt tiền':'lô mặt tiền'};
+   goc:goc?'Lô góc 2 mặt tiền':l.dang==='2mt'?'Lô 2 mặt tiền':'Lô mặt tiền',goc2:goc?'lô góc 2 mặt tiền':l.dang==='2mt'?'lô 2 mặt tiền':'lô mặt tiền'};
   const F=t=>tidy(t.replace(/\{(\w+)\}/g,(_,k)=>v[k]??'')).replace(/^./,x=>x.toUpperCase());
   const ok=t=>(!meo(l)||!/\{(mt|dai)\}/.test(t))&&(d.length||!t.includes('{d1}'))&&(l.duong||!t.includes('{duong}'))&&(l.huong||!t.includes('{huong}'));
   const hk=hookOf(l),hs=tplOf(hk).filter(ok),hi=Math.floor(r()*hs.length),hookT=hs[hi]||'{LOAI} {noi} {xa}';let hook=F(hookT);
@@ -1124,14 +1124,14 @@ function openLot(id){const l=lotById(id);if(!l)return;const s=sub(l),ph=photosOf
  openSheet(`Lô ${esc(l.code)} · ${esc(s.duan)}`,`
  <div class="bigacts"><button class="btn pri" data-copy="${esc(l.id)}">${IC.copy}Copy</button><button class="btn sea" data-share="${esc(l.id)}">${IC.share}Chia sẻ</button><button class="btn" data-editlot="${esc(l.id)}">${IC.edit}Sửa lô</button></div>
  <div class="row" style="justify-content:space-between"><div><div class="price">${gia(l.gia)}<small>${giaM2(l.gia,l.dt)}</small></div><div class="where">${esc(s.full)}</div></div>${l.lat!=null?`<button type="button" class="btn" data-xmap aria-expanded="false">Xem bản đồ</button>`:mapUrl(l)?`<a class="btn" href="${esc(mapUrl(l))}" target="_blank" rel="noopener">Mở Google Maps</a>`:`<button type="button" class="btn" data-editlot="${esc(l.id)}" data-toi="fLoc">Thêm vị trí</button>`}</div><div id="lotMap" hidden></div>
- <div class="facts"><span>${[l.dang&&!['vuong','no'].includes(l.dang)?DANG[l.dang]:'',kt(l),num(l.dt)+'m²'].filter(Boolean).join(' · ')}</span><span>${l.huong?'Hướng <b>'+l.huong+'</b>':'<b style="color:var(--red)">Chưa có hướng</b>'}</span>${l.duong?`<span>Đường ${num(l.duong)}m</span>`:''}<span>${esc(l.phaply)}</span></div>
+ <div class="facts"><span>${[l.dang&&!['vuong','no','2mt'].includes(l.dang)?DANG[l.dang]:'',kt(l),num(l.dt)+'m²'].filter(Boolean).join(' · ')}</span><span>${l.huong?'Hướng <b>'+l.huong+'</b>':'<b style="color:var(--red)">Chưa có hướng</b>'}</span>${l.duong?`<span>Đường ${num(l.duong)}m</span>`:''}<span>${esc(l.phaply)}</span></div>
  ${ph.some(p=>p.k==='so')?`<button class="btn sm" data-huong="${esc(l.id)}" style="justify-self:start">${l.huong?'Xem lại hướng theo ảnh sổ':'Lấy hướng từ ảnh sổ'}</button>`:''}
  <div id="gal" data-lot="${esc(l.id)}">${drawG()}</div>
  ${ph.some(p=>p.k==='so')?`<div class="row">${ph.filter(p=>p.k==='so').map(p=>`<button class="btn sm" data-mask="${esc(l.id)}:${p.i}">Chỉnh vùng che sổ ${p.i+1} (${masksOf(l,'so',p.i).length} vùng)</button>`).join('')}</div>`:''}
  ${pjPhotos(l.node,true).length?`<div><div class="sec" style="margin-top:0">Sơ đồ, bản đồ chung của dự án</div>${pjStrip(l.node,pjPhotos(l.node,true))}</div>`:''}
  <div class="stsel" role="group" aria-label="Trạng thái">${ST.map((t,i)=>`<button class="${l.status===i?'s'+i:''}" data-setst="${i}" aria-pressed="${l.status===i}">${t}</button>`).join('')}</div>
  ${l.status===2?`<button class="btn" data-relist="${esc(l.id)}">Nhận bán lại cho chủ mới (${esc(l.priv.chu)})</button>`:''}
- <div class="grid2">${[['Loại đất',l.loai||'—'],['Diện tích',num(l.dt)+' m²'],...(meo(l)?[['Hình dáng',DANG[l.dang]||'—'],['Mặt tiền',l.mt],['Mặt hậu',l.hau],['Cạnh trái',l.trai],['Cạnh phải',l.phai]].filter(x=>x[1]).map(([a,b])=>[a,typeof b==='number'?num(b)+' m':b]):[['Kích thước',num(l.mt)+' x '+num(l.dai)+' m']]),['Hướng',l.huong||'—'],['Đường trước lô',num(l.duong)+' m'],['Pháp lý',l.phaply],['Cập nhật',vnDate(l.updated)]].map(([a,b])=>`<div class="kv"><span>${a}</span><b>${esc(b)}</b></div>`).join('')}</div>
+ <div class="grid2">${[['Loại đất',l.loai||'—'],['Diện tích',num(l.dt)+' m²'],...(meo(l)?[['Hình dáng',DANG[l.dang]||'—'],[l.dang==='2mt'?'Mặt tiền 1':'Mặt tiền',l.mt],['Mặt tiền 2',l.dang==='2mt'&&l.mt2],['Mặt hậu',l.dang!=='2mt'&&l.hau],['Cạnh trái',l.trai],['Cạnh phải',l.phai]].filter(x=>x[1]).map(([a,b])=>[a,typeof b==='number'?num(b)+' m':b]):[['Kích thước',num(l.mt)+' x '+num(l.dai)+' m']]),['Hướng',l.huong||'—'],['Đường trước lô',num(l.duong)+' m'],['Pháp lý',l.phaply],['Cập nhật',vnDate(l.updated)]].map(([a,b])=>`<div class="kv"><span>${a}</span><b>${esc(b)}</b></div>`).join('')}</div>
  ${l.diem?.length?`<div><div class="sec" style="margin-top:0">Điểm nổi bật (dùng trong caption)</div><ul class="hist" style="color:var(--ink)">${l.diem.map(d=>`<li>${esc(d)}</li>`).join('')}</ul></div>`:''}
  <div id="ganBox">${ganHtml(l)}</div>
  <div id="privBox">${drawP()}</div>
@@ -1384,7 +1384,7 @@ function lotForm(id,preNode,ban){const l=id?lotById(id):null;pend={};const gone=
   <div id="ktBox" style="grid-column:1/-1;display:grid;gap:10px"><div class="row" style="flex-wrap:wrap"><label class="btn sm filebtn">+ Đưa ảnh sổ vào, app tự điền<input type="file" accept="image/*" multiple data-upk="so" aria-label="Chọn ảnh sổ để đọc diện tích"></label>${l&&photosOf(l,['so']).length?'<button type="button" class="btn sm" id="soLai">Đọc từ ảnh sổ đã lưu</button>':''}</div><div id="soBox" style="display:grid;gap:8px" aria-live="polite"></div>
   <div class="grid2" style="align-items:start"><label class="f">Diện tích trên sổ (m²)${so_('fDt',l?.dt,'100',1)}</label><label class="f">Hình dáng<select id="fDang">${Object.entries(DANG).map(([k,t])=>`<option value="${k}" ${(l?.dang||'vuong')===k?'selected':''}>${t}</option>`).join('')}</select></label>
   <label class="f"><span id="ktMt">Ngang (m)</span>${so_('fMt',l?.mt,'5')}</label><label class="f" data-kt="vuong">Dài (m)${so_('fDai',l?.dai,'20')}</label>
-  <label class="f" data-kt="meo">Mặt hậu (m)${so_('fHau',l?.hau,'có thì nhập')}</label><label class="f" data-kt="meo">Cạnh trái (m)${so_('fTrai',l?.trai,'có thì nhập')}</label><label class="f" data-kt="meo">Cạnh phải (m)${so_('fPhai',l?.phai,'có thì nhập')}</label></div><p class="note" id="ktNote" style="margin:0"></p></div>
+  <label class="f" data-kt="2mt">Mặt tiền 2 (m)${so_('fMt2',l?.mt2,'có thì nhập')}</label><label class="f" data-kt="hau">Mặt hậu (m)${so_('fHau',l?.hau,'có thì nhập')}</label><label class="f" data-kt="meo">Cạnh trái (m)${so_('fTrai',l?.trai,'có thì nhập')}</label><label class="f" data-kt="meo">Cạnh phải (m)${so_('fPhai',l?.phai,'có thì nhập')}</label></div><p class="note" id="ktNote" style="margin:0"></p></div>
   <label class="f">Hướng<select id="fHuong"><option value="">Chưa rõ</option>${HUONG.map(h=>`<option ${l?.huong===h?'selected':''}>${h}</option>`).join('')}</select></label><label class="f">Đường trước lô (m)<input id="fDuong" inputmode="decimal" autocomplete="off" value="${l?.duong?String(l.duong).replace('.',','):''}" placeholder="7,5"></label></div>
   <label class="f">Nhãn (cách nhau dấu phẩy)<input id="fTags" value="${esc(l?.tags.join(', ')||'')}" placeholder="Đất biển, Mặt tiền, QL1A"></label>
   <label class="ck"><input type="checkbox" id="fHot" ${l?.hot?'checked':''}> Lô hot (ưu tiên đăng)</label>
@@ -1427,9 +1427,9 @@ function lotForm(id,preNode,ban){const l=id?lotById(id):null;pend={};const gone=
   if(t.dataset.pdel){const[k,i]=t.dataset.pdel.split(':');pend[k].splice(+i,1);veBox(k);return true}
   if(t.id==='soLai'){docCu();return true}
   if(t.dataset.sochon){dienSo(JSON.parse(t.dataset.sochon),true);return true}
-  if(t.dataset.socanh){const f=(meoF()?['fMt','fHau','fTrai','fPhai']:['fMt','fDai']).map(i=>$('#'+i)).find(x=>!x.value.trim());if(f){f.value=t.dataset.socanh;doiKt({target:f})}else toast('Các ô cạnh đã có số, anh xóa ô cần sửa rồi chạm lại');return true}};
+  if(t.dataset.socanh){const f=(haiMt()?['fMt','fMt2','fTrai','fPhai']:meoF()?['fMt','fHau','fTrai','fPhai']:['fMt','fDai']).map(i=>$('#'+i)).find(x=>!x.value.trim());if(f){f.value=t.dataset.socanh;doiKt({target:f})}else toast('Các ô cạnh đã có số, anh xóa ô cần sửa rồi chạm lại');return true}};
  /* Đọc sổ: nhờ Google đọc ảnh ngay trong Drive của anh, chỉ điền ô trống, không đè số anh đã nhập */
- const so4=x=>num(+(+x).toFixed(2)),meoF=()=>$('#fDang').value!=='vuong';let soTxt=[],soRun=0,dtTay=!!l&&![Math.round(l.mt*l.dai),+(l.mt*l.dai).toFixed(1),+(l.mt*l.dai).toFixed(2)].includes(+l.dt),dangTay=false;
+ const so4=x=>num(+(+x).toFixed(2)),meoF=()=>$('#fDang').value!=='vuong',haiMt=()=>$('#fDang').value==='2mt';let soTxt=[],soRun=0,dtTay=!!l&&![Math.round(l.mt*l.dai),+(l.mt*l.dai).toFixed(1),+(l.mt*l.dai).toFixed(2)].includes(+l.dt),dangTay=false;
  const xoayAnh=(u,r)=>new Promise((ok,er)=>{if(!r)return ok(u);const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.height;c.height=im.width;const g=c.getContext('2d');g.translate(0,c.height);g.rotate(-Math.PI/2);g.drawImage(im,0,0);ok(c.toDataURL('image/jpeg',.88))};im.onerror=er;im.src=u});
  async function docSo(urls){const bx=$('#soBox');if(!bx)return;if(!CONN){bx.innerHTML='<p class="note">Máy này chưa kết nối Google nên chưa đọc được sổ. Anh nhập tay giúp em.</p>';return}
   const run=++soRun;bx.innerHTML='<p class="note"><b>Đang đọc sổ…</b> khoảng 10–20 giây, anh cứ nhập tiếp các ô khác.</p>';
@@ -1437,8 +1437,8 @@ function lotForm(id,preNode,ban){const l=id?lotById(id):null;pend={};const gone=
   if($('#soBox')!==bx)return;soTxt.push(...kq.filter(x=>x.length));if(run!==soRun)return;veSo(kq.every(x=>!x.length))}
  async function docCu(){const bx=$('#soBox');bx.innerHTML='<p class="note">Đang lấy ảnh sổ…</p>';soTxt=[];try{const a=await Promise.all(photosOf(l).filter(p=>(mv[p.id]||p.k)==='so'&&!gone.has(p.id)).slice(0,5).map(p=>getImg(p.id,'f')));if($('#soBox')===bx)docSo([...a,...(pend.so||[])])}catch(e){bx.innerHTML='<p class="note">Chưa tải được ảnh sổ, anh kiểm tra mạng rồi thử lại.</p>'}}
  const soTen=r=>num(r.dt)+'m²'+(r.dang==='vuong'?` (${so4(r.mt)}x${so4(r.dai)}m)`:'');
- function dienSo(r,de){const dat=(i,v)=>{const f=$('#'+i);if(v&&(de||!f.value.trim()))f.value=so4(v)};if(de){['fMt','fDai','fHau','fTrai','fPhai'].forEach(i=>$('#'+i).value='')}
-  dat('fDt',r.dt);dtTay=true;if(r.dang)$('#fDang').value=r.dang==='vuong'?'vuong':'khac';if(r.dang==='vuong'){dat('fMt',r.mt);dat('fDai',r.dai)}doiDang();if(de)toast('Đã điền theo sổ, anh soát lại nhé')}
+ function dienSo(r,de){const dat=(i,v)=>{const f=$('#'+i);if(v&&(de||!f.value.trim()))f.value=so4(v)};if(de){['fMt','fMt2','fDai','fHau','fTrai','fPhai'].forEach(i=>$('#'+i).value='')}
+  dat('fDt',r.dt);dtTay=true;if(r.dang&&!haiMt()&&!(r.dang!=='vuong'&&meoF()))$('#fDang').value=r.dang==='vuong'?'vuong':'khac';if(r.dang==='vuong'){dat('fMt',r.mt);if(!haiMt())dat('fDai',r.dai)}doiDang();if(de)toast('Đã điền theo sổ, anh soát lại nhé')}
  function veSo(loi){const bx=$('#soBox');if(!bx)return;const le=soTxt.map(t=>tachSo(t)),co=[],thieu=le.filter(r=>!r.dt).length;le.filter(r=>r.dt).sort((a,b)=>b.chac-a.chac||(b.dang==='vuong')-(a.dang==='vuong')).forEach(r=>{const cu=co.find(x=>Math.abs(x.dt-r.dt)/r.dt<.01);if(!cu)co.push(r)});
   const doc='<button type="button" class="btn sm" id="soLai">Đọc lại</button>',lai=l&&photosOf(l,['so']).length?doc:'';
   if(!co.length){bx.innerHTML=`<p class="note"><b>Chưa đọc được diện tích từ sổ.</b> ${loi?'Mạng hoặc Google đang bận.':'Ảnh có thể bị mờ, lóa hoặc chụp thiếu trang.'} Anh nhập tay giúp em.</p>${lai}`;return}
@@ -1446,12 +1446,12 @@ function lotForm(id,preNode,ban){const l=id?lotById(id):null;pend={};const gone=
   if(co.length>1){const tong={dt:+co.reduce((a,r)=>a+r.dt,0).toFixed(2),dang:'khac',mt:0,dai:0};bx.innerHTML=`<p class="note" style="margin:0"><b>Ảnh sổ có ${co.length} số diện tích khác nhau.</b> Anh chọn số đúng của lô:</p><div class="row" style="flex-wrap:wrap;gap:6px">${co.map(r=>chon(r,soTen(r))).join('')}${chon(tong,'Cộng lại '+num(tong.dt)+'m²')}</div>${canh({canh:co.flatMap(r=>r.canh).slice(0,10)})}`;return}
   const r=Object.assign({},co[0],(x=>x.dt&&Math.abs(x.dt-co[0].dt)/co[0].dt<.01&&(x.dang==='vuong'||co[0].dang!=='vuong')?x:{})(tachSo(soTxt.flat()))),trong=!NDT($('#fDt').value)&&!ND($('#fMt').value)&&!ND($('#fDai').value);
   if(trong)dienSo(r);const khop=Math.abs(NDT($('#fDt').value)-r.dt)<.06;
-  bx.innerHTML=`<p class="note" style="margin:0"><b style="color:var(--ok)">Đọc từ sổ: ${soTen(r)}.</b> ${r.tinh?'Chiều dài là em tính từ diện tích. ':''}${r.chac?'':'Số này em chưa chắc. '}${r.dang==='khac'?'Lô này có vẻ không vuông, anh chọn hình dáng và cạnh nào là mặt tiền. ':''}${thieu?`Có ${thieu} ảnh sổ không thấy diện tích, nếu lô gộp nhiều sổ thì anh cộng thêm. `:''}Anh soát lại với sổ trước khi lưu.</p>${khop?'':`<div class="row">${chon(r,'Dùng số trong sổ')}</div>`}${r.dang!=='vuong'||!khop?canh(r):''}`}
+  bx.innerHTML=`<p class="note" style="margin:0"><b style="color:var(--ok)">Đọc từ sổ: ${soTen(r)}.</b> ${r.tinh?'Chiều dài là em tính từ diện tích. ':''}${r.chac?'':'Số này em chưa chắc. '}${r.dang==='khac'?'Lô này có vẻ không vuông, anh chọn hình dáng và cạnh nào là mặt tiền. ':''}${thieu?`Có ${thieu} ảnh sổ không thấy diện tích, nếu lô gộp nhiều sổ thì anh cộng thêm. `:''}Anh soát lại với sổ trước khi lưu.</p>${khop?'':`<div class="row">${chon(r,'Dùng số trong sổ')}</div>`}${r.dang!=='vuong'||!khop||haiMt()?canh(r):''}`}
  const goiY=()=>{const mt=ND($('#fMt').value),dai=ND($('#fDai').value),dt=NDT($('#fDt').value),n=$('#ktNote');n.textContent=!meoF()&&mt&&dai&&dt&&Math.abs(mt*dai-dt)/dt>.02?`Ngang x dài ra ${num(+(mt*dai).toFixed(2))}m², khác diện tích ${num(dt)}m². Nếu lô không vuông, anh đổi ô Hình dáng.`:''};
- const doiDang=()=>{const m=meoF();document.querySelectorAll('#lotForm [data-kt]').forEach(x=>x.hidden=(x.dataset.kt==='meo')!==m);$('#ktMt').textContent=m?'Mặt tiền (m)':'Ngang (m)';$('#fMt').required=$('#fDai').required=!m;goiY()};
+ const doiDang=()=>{const m=meoF();document.querySelectorAll('#lotForm [data-kt]').forEach(x=>x.hidden=!{vuong:!m,meo:m,hau:m&&!haiMt(),'2mt':haiMt()}[x.dataset.kt]);$('#ktMt').textContent=haiMt()?'Mặt tiền 1 (m)':m?'Mặt tiền (m)':'Ngang (m)';$('#fMt').required=$('#fDai').required=!m;goiY()};
  const doiKt=e=>{const i=e.target.id;if(i==='fDt')dtTay=!!e.target.value.trim();const mt=ND($('#fMt').value),dai=ND($('#fDai').value),hau=ND($('#fHau').value);
   if(!meoF()&&!dtTay&&(i==='fMt'||i==='fDai'))$('#fDt').value=mt&&dai?num(+(mt*dai).toFixed(2)):'';
-  if(meoF()&&!dangTay&&mt&&hau&&$('#fDang').value!=='L'&&Math.abs(hau-mt)/mt>.01)$('#fDang').value=hau>mt?'no':'top';goiY()};
+  if(meoF()&&!dangTay&&mt&&hau&&!['L','2mt'].includes($('#fDang').value)&&Math.abs(hau-mt)/mt>.01)$('#fDang').value=hau>mt?'no':'top';goiY()};
  $('#ktBox').oninput=doiKt;$('#fDang').onchange=()=>{dangTay=true;doiDang()};doiDang();
  $('#sheetIn').onchange=async e=>{
   if(e.target.dataset.mv){const pid=e.target.dataset.mv;mv[pid]=e.target.value;KINDS.forEach(([k])=>{const b=document.querySelector(`[data-box="${k}"]`);if(b)b.outerHTML=up(k)});toast('Đã chuyển sang '+KLAB[mv[pid]]+', nhớ bấm Lưu thay đổi');return}
@@ -1465,6 +1465,7 @@ function lotForm(id,preNode,ban){const l=id?lotById(id):null;pend={};const gone=
   const o=l||{id:'l'+Date.now().toString(36),status:0,posts:[],masks:{},priv:{ngay:TODAY}};delete o.photos;
   Object.assign(o,{code:v('fCode'),node:v('fNode'),dt:NDT(v('fDt')),dang:v('fDang'),mt,dai:v('fDang')==='vuong'?dai:0,huong:v('fHuong'),duong:ND(v('fDuong')),phaply:v('fPl'),loai:v('fLoaiDat'),gia:g,hot:$('#fHot').checked,nguonHang:v('fNguon'),tags:v('fTags').split(',').map(s=>s.trim()).filter(Boolean),diem:v('fDiem').split('\n').map(s=>s.trim()).filter(Boolean),kw:v('fKw'),updated:TODAY});
   for(const[k,i]of[['hau','fHau'],['trai','fTrai'],['phai','fPhai']]){const x=o.dang==='vuong'?0:ND(v(i));if(x)o[k]=x;else delete o[k]}
+  {const x=o.dang==='2mt'?ND(v('fMt2')):0;if(x)o.mt2=x;else delete o.mt2}
   if(ll){o.lat=ll[0];o.lng=ll[1];delete o.map}else{delete o.lat;delete o.lng;const k=tachLink(v('fLoc'));if(k)o.map=k;else delete o.map;setTimeout(bosungMap,1500)}
   const lh=[...document.querySelectorAll('#lhList .lhrow')].map(r=>({k:r.querySelector('select').value,v:r.querySelector('input').value.trim()})).filter(c=>c.v);
   Object.assign(o.priv,{giachu:N(v('fGc'))||g,giamua:N(v('fGm'))||0,chu:v('fChu'),lienhe:lh,sdt:(lh.find(c=>c.k==='Điện thoại')||lh.find(c=>c.k==='Zalo'))?.v||'',hh:v('fHh'),note:v('fNote')});
